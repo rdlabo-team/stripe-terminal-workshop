@@ -100,7 +100,10 @@ async function runPaymentOperation(mode, completionEvent, operation) {
 }
 
 async function connectTerminal(mode, report) {
-  const type = connectTypeByMode[mode];
+  const type =
+    mode === 'internet-simulated' && !Capacitor.isNativePlatform()
+      ? TerminalConnectTypes.Internet
+      : connectTypeByMode[mode];
   const isTest = !['internet-development', 'app-on-devices'].includes(mode);
   if (!type) {
     throw new Error(`未対応のTerminal接続方式です: ${mode}`);
@@ -181,7 +184,7 @@ function selectReader(readers, mode) {
 }
 
 function usesBrowserSimulation(mode) {
-  return !Capacitor.isNativePlatform() && mode !== 'internet-development';
+  return !Capacitor.isNativePlatform() && !['internet-simulated', 'internet-development'].includes(mode);
 }
 
 async function simulateInitialization(report) {
