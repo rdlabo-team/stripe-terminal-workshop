@@ -1,252 +1,267 @@
-import {
-  initializeTerminal,
-  requestPayment,
-} from './terminal-handlers.js'
-import stripeLogo from './assets/stripe_logo.svg'
+import { initializeTerminal, requestPayment } from './terminal-handlers.js';
+import { Capacitor } from '@capacitor/core';
+import stripeLogo from './assets/stripe_logo.svg';
 
-const routes = new Set(['home', 'amount', 'receipt', 'email'])
-const MINIMUM_AMOUNT = 50
-const MAXIMUM_AMOUNT_LENGTH = 8
+const routes = new Set(['home', 'amount', 'receipt', 'email']);
+const MINIMUM_AMOUNT = 50;
+const MAXIMUM_AMOUNT_LENGTH = 8;
+const isNativePlatform = Capacitor.isNativePlatform();
+const platform = Capacitor.getPlatform();
 
 const state = {
   route: routeFromHash(),
   amountInput: '0',
   terminalMode: 'tap-to-pay-simulated',
+  initializationPending: false,
   paymentPending: false,
   error: '',
   activities: [],
-}
+};
 
-let root
-let challengeInterval
-let challengeStartTime = 0
-let challengeElapsedMs = 0
+let root;
+let challengeInterval;
+let challengeStartTime = 0;
+let challengeElapsedMs = 0;
 
 export function startApp(element) {
-  root = element
-  root.addEventListener('click', onClick)
-  root.addEventListener('input', onInput)
-  window.addEventListener('hashchange', onHashChange)
+  root = element;
+  root.addEventListener('click', onClick);
+  root.addEventListener('input', onInput);
+  window.addEventListener('hashchange', onHashChange);
 
-  render()
+  render();
 }
 
 function routeFromHash() {
-  const route = window.location.hash.replace(/^#\/?/, '')
-  return routes.has(route) ? route : 'home'
+  const route = window.location.hash.replace(/^#\/?/, '');
+  return routes.has(route) ? route : 'home';
 }
 
 function onHashChange() {
-  state.route = routeFromHash()
-  state.error = ''
-  if (state.route === 'home') state.amountInput = '0'
-  render()
+  state.route = routeFromHash();
+  state.error = '';
+  if (state.route === 'home') {
+    state.amountInput = '0';
+  }
+  render();
 }
 
 function navigate(route, { replace = false } = {}) {
-  const nextHash = `#/${route}`
+  const nextHash = `#/${route}`;
   if (replace) {
-    history.replaceState(null, '', nextHash)
-    onHashChange()
+    history.replaceState(null, '', nextHash);
+    onHashChange();
   } else if (window.location.hash === nextHash) {
-    onHashChange()
+    onHashChange();
   } else {
-    window.location.hash = nextHash
+    window.location.hash = nextHash;
   }
 }
 
 async function onClick(event) {
-  const target = event.target.closest('[data-action]')
-  if (!target || target.disabled) return
+  const target = event.target.closest('[data-action]');
+  if (!target || target.disabled) {
+    return;
+  }
 
-  const { action, value } = target.dataset
+  const { action, value } = target.dataset;
 
   if (action === 'new-payment') {
-    state.activities = []
-    reportActivity(
-      `接続方式: ${terminalModeLabel(state.terminalMode)}`,
-      'complete',
-      'system',
-    )
+    state.activities = [];
+    reportActivity(`接続方式: ${terminalModeLabel(state.terminalMode)}`, 'complete', 'system');
+    state.initializationPending = true;
+    render();
     try {
       await initializeTerminal({
         mode: state.terminalMode,
         report: reportActivity,
-      })
-      navigate('amount')
+      });
+      state.initializationPending = false;
+      navigate('amount');
     } catch (error) {
-      showTerminalError(error)
+      state.initializationPending = false;
+      showTerminalError(error);
     }
   } else if (action === 'back') {
-    history.length > 1 ? history.back() : navigate(value || 'home')
+    history.length > 1 ? history.back() : navigate(value || 'home');
   } else if (action === 'digit') {
-    appendDigit(value)
+    appendDigit(value);
   } else if (action === 'backspace') {
-    state.amountInput =
-      state.amountInput.length === 1 ? '0' : state.amountInput.slice(0, -1)
-    render()
+    state.amountInput = state.amountInput.length === 1 ? '0' : state.amountInput.slice(0, -1);
+    render();
   } else if (action === 'request-payment') {
-    openChallengePrompt()
+    openChallengePrompt();
   } else if (action === 'skip-challenge') {
-    closeDialog('challenge-prompt')
-    await completePayment()
+    closeDialog('challenge-prompt');
+    await completePayment();
   } else if (action === 'accept-challenge') {
-    closeDialog('challenge-prompt')
-    openChallenge()
+    closeDialog('challenge-prompt');
+    openChallenge();
   } else if (action === 'start-challenge') {
-    startChallenge()
+    startChallenge();
   } else if (action === 'stop-challenge') {
-    stopChallenge()
+    stopChallenge();
   } else if (action === 'finish-challenge') {
-    const success = target.dataset.success === 'true'
+    const success = target.dataset.success === 'true';
     if (success) {
-      state.amountInput = String(
-        Math.floor(Number.parseInt(state.amountInput, 10) / 2),
-      )
+      state.amountInput = String(Math.floor(Number.parseInt(state.amountInput, 10) / 2));
     }
-    clearChallengeTimer()
-    closeDialog('challenge-dialog')
-    await completePayment()
+    clearChallengeTimer();
+    closeDialog('challenge-dialog');
+    await completePayment();
   } else if (action === 'email-receipt') {
-    navigate('email')
+    navigate('email');
   } else if (action === 'finish-payment') {
-    navigate('home', { replace: true })
+    navigate('home', { replace: true });
   } else if (action === 'send-email') {
-    const form = root.querySelector('#email-form')
-    if (form.reportValidity()) navigate('home', { replace: true })
+    const form = root.querySelector('#email-form');
+    if (form.reportValidity()) {
+      navigate('home', { replace: true });
+    }
   } else if (action === 'dismiss-error') {
-    state.error = ''
-    render()
+    state.error = '';
+    render();
   }
 }
 
 function onInput(event) {
   if (event.target.name === 'terminal-mode') {
-    state.terminalMode = event.target.value
-    return
+    state.terminalMode = event.target.value;
+    return;
   }
 
-  if (event.target.id !== 'email') return
-  const sendButton = root.querySelector('[data-action="send-email"]')
-  sendButton.disabled = !event.target.validity.valid
+  if (event.target.id !== 'email') {
+    return;
+  }
+  const sendButton = root.querySelector('[data-action="send-email"]');
+  sendButton.disabled = !event.target.validity.valid;
 }
 
 function appendDigit(digit) {
-  if (!/^\d$/.test(digit)) return
-  if (state.amountInput === '0') {
-    state.amountInput = digit === '0' ? '0' : digit
-  } else if (state.amountInput.length < MAXIMUM_AMOUNT_LENGTH) {
-    state.amountInput += digit
+  if (!/^\d$/.test(digit)) {
+    return;
   }
-  render()
+  if (state.amountInput === '0') {
+    state.amountInput = digit === '0' ? '0' : digit;
+  } else if (state.amountInput.length < MAXIMUM_AMOUNT_LENGTH) {
+    state.amountInput += digit;
+  }
+  render();
 }
 
 function amountInSmallestUnit() {
-  return Number.parseInt(state.amountInput, 10) || 0
+  return Number.parseInt(state.amountInput, 10) || 0;
 }
 
 function amountDisplay() {
-  return new Intl.NumberFormat('ja-JP', {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'JPY',
-  }).format(amountInSmallestUnit())
+    currency: 'USD',
+  }).format(amountInSmallestUnit() / 100);
 }
 
 function openChallengePrompt() {
-  root.querySelector('#challenge-prompt').showModal()
+  root.querySelector('#challenge-prompt').showModal();
 }
 
 function openChallenge() {
-  resetChallengeView()
-  root.querySelector('#challenge-dialog').showModal()
+  resetChallengeView();
+  root.querySelector('#challenge-dialog').showModal();
 }
 
 function closeDialog(id) {
-  root.querySelector(`#${id}`)?.close()
+  root.querySelector(`#${id}`)?.close();
 }
 
 function resetChallengeView() {
-  clearChallengeTimer()
-  challengeElapsedMs = 0
+  clearChallengeTimer();
+  challengeElapsedMs = 0;
   root.querySelector('#challenge-content').innerHTML = challengeMarkup({
     running: false,
     elapsedMs: 0,
-  })
+  });
 }
 
 function startChallenge() {
-  clearChallengeTimer()
-  challengeStartTime = performance.now()
-  updateChallenge(true)
-  challengeInterval = window.setInterval(updateChallengeTimer, 50)
+  clearChallengeTimer();
+  challengeStartTime = performance.now();
+  updateChallenge(true);
+  challengeInterval = window.setInterval(updateChallengeTimer, 50);
 }
 
 function stopChallenge() {
-  if (!challengeInterval) return
-  challengeElapsedMs = performance.now() - challengeStartTime
-  clearChallengeTimer()
-  const success = Math.abs(challengeElapsedMs - 15000) <= 100
+  if (!challengeInterval) {
+    return;
+  }
+  challengeElapsedMs = performance.now() - challengeStartTime;
+  clearChallengeTimer();
+  const success = Math.abs(challengeElapsedMs - 15000) <= 100;
   root.querySelector('#challenge-content').innerHTML = challengeMarkup({
     running: false,
     elapsedMs: challengeElapsedMs,
     finished: true,
     success,
-  })
+  });
 }
 
 function updateChallenge(running) {
-  challengeElapsedMs = performance.now() - challengeStartTime
+  challengeElapsedMs = performance.now() - challengeStartTime;
   root.querySelector('#challenge-content').innerHTML = challengeMarkup({
     running,
     elapsedMs: challengeElapsedMs,
-  })
+  });
 }
 
 function updateChallengeTimer() {
-  challengeElapsedMs = performance.now() - challengeStartTime
-  const timer = root.querySelector('#challenge-content .timer')
-  if (!timer) return
+  challengeElapsedMs = performance.now() - challengeStartTime;
+  const timer = root.querySelector('#challenge-content .timer');
+  if (!timer) {
+    return;
+  }
 
-  const seconds = challengeElapsedMs / 1000
-  const hidden = seconds > 10 && seconds < 15
-  timer.classList.toggle('timer-hidden', hidden)
-  timer.textContent = hidden ? '???' : `${seconds.toFixed(2)} 秒`
+  const seconds = challengeElapsedMs / 1000;
+  const hidden = seconds > 10 && seconds < 15;
+  timer.classList.toggle('timer-hidden', hidden);
+  timer.textContent = hidden ? '???' : `${seconds.toFixed(2)} 秒`;
 }
 
 function clearChallengeTimer() {
-  if (challengeInterval) window.clearInterval(challengeInterval)
-  challengeInterval = undefined
+  if (challengeInterval) {
+    window.clearInterval(challengeInterval);
+  }
+  challengeInterval = undefined;
 }
 
 async function completePayment() {
-  if (state.paymentPending) return
-  state.paymentPending = true
-  render()
+  if (state.paymentPending) {
+    return;
+  }
+  state.paymentPending = true;
+  render();
 
   try {
     await requestPayment({
       amount: amountInSmallestUnit(),
-      currency: 'jpy',
+      currency: 'usd',
       mode: state.terminalMode,
       report: reportActivity,
-    })
-    state.paymentPending = false
-    navigate('receipt', { replace: true })
+    });
+    state.paymentPending = false;
+    navigate('receipt', { replace: true });
   } catch (error) {
-    state.paymentPending = false
-    showTerminalError(error)
+    state.paymentPending = false;
+    showTerminalError(error);
   }
 }
 
 function showTerminalError(error) {
-  reportActivity('Terminalエラー', 'error')
-  state.error =
-    error instanceof Error ? error.message : 'Stripe Terminalでエラーが発生しました。'
-  render()
+  reportActivity('Terminalエラー', 'error');
+  state.error = error instanceof Error ? error.message : 'Stripe Terminalでエラーが発生しました。';
+  render();
 }
 
 function render() {
-  clearChallengeTimer()
+  clearChallengeTimer();
   root.innerHTML = `
     <div class="desktop-layout">
       <div class="app-shell">
@@ -257,20 +272,28 @@ function render() {
     ${challengePromptMarkup()}
     ${challengeDialogMarkup()}
     ${state.error ? errorDialogMarkup() : ''}
-    ${state.paymentPending ? loadingMarkup() : ''}
-  `
+    ${
+      state.initializationPending
+        ? loadingMarkup('Terminalに接続しています...')
+        : state.paymentPending
+          ? loadingMarkup('決済処理中...')
+          : ''
+    }
+  `;
 
-  const errorDialog = root.querySelector('#error-dialog')
-  if (errorDialog) errorDialog.showModal()
+  const errorDialog = root.querySelector('#error-dialog');
+  if (errorDialog) {
+    errorDialog.showModal();
+  }
 }
 
 function reportActivity(label, status = 'complete', type = 'system') {
   const pending = [...state.activities]
     .reverse()
-    .find((activity) => activity.label === label && activity.status === 'pending')
+    .find((activity) => activity.label === label && activity.status === 'pending');
 
   if (pending && status !== 'pending') {
-    pending.status = status
+    pending.status = status;
   } else {
     state.activities.push({
       label,
@@ -281,14 +304,16 @@ function reportActivity(label, status = 'complete', type = 'system') {
         minute: '2-digit',
         second: '2-digit',
       }),
-    })
+    });
   }
 
-  const panel = root?.querySelector('.activity-panel')
+  const panel = root?.querySelector('.activity-panel');
   if (panel) {
-    panel.outerHTML = activityPanelMarkup()
-    const list = root.querySelector('.activity-list')
-    if (list) list.scrollTop = list.scrollHeight
+    panel.outerHTML = activityPanelMarkup();
+    const list = root.querySelector('.activity-list');
+    if (list) {
+      list.scrollTop = list.scrollHeight;
+    }
   }
 }
 
@@ -314,16 +339,12 @@ function activityPanelMarkup() {
             </div>`
       }
     </aside>
-  `
+  `;
 }
 
 function activityItemMarkup(activity) {
   const icon =
-    activity.status === 'pending'
-      ? '<span class="activity-spinner"></span>'
-      : activity.status === 'error'
-        ? '!'
-        : '✓'
+    activity.status === 'pending' ? '<span class="activity-spinner"></span>' : activity.status === 'error' ? '!' : '✓';
 
   return `
     <li class="activity-item activity-item--${activity.status}">
@@ -336,7 +357,7 @@ function activityItemMarkup(activity) {
         </span>
       </div>
     </li>
-  `
+  `;
 }
 
 function activityTypeLabel(type) {
@@ -346,48 +367,70 @@ function activityTypeLabel(type) {
       event: 'イベント',
       system: 'システム',
     }[type] || type
-  )
+  );
 }
 
 function terminalModeLabel(mode) {
   return (
     {
       'tap-to-pay-simulated': 'Tap to Pay · シミュレーション',
+      'tap-to-pay-development': 'Tap to Pay · 実機',
       'internet-simulated': 'インターネット · シミュレーション',
       'internet-development': 'インターネット · S700実機',
       'app-on-devices': 'App on Devices',
     }[mode] || mode
-  )
+  );
 }
 
 function pageMarkup() {
-  if (state.route === 'amount') return amountPage()
-  if (state.route === 'receipt') return receiptPage()
-  if (state.route === 'email') return emailPage()
-  return homePage()
+  if (state.route === 'amount') {
+    return amountPage();
+  }
+  if (state.route === 'receipt') {
+    return receiptPage();
+  }
+  if (state.route === 'email') {
+    return emailPage();
+  }
+  return homePage();
 }
 
 function headerMarkup({ backTo, settings = false } = {}) {
+  const settingsAvailable = isNativePlatform && platform === 'android';
+
   return `
     <header class="toolbar">
       ${
         backTo
           ? `<button class="icon-button" data-action="back" data-value="${backTo}" aria-label="戻る">‹</button>`
           : settings
-            ? `<a class="icon-button settings" href="stripe://settings/" aria-label="設定を開く">⚙</a>`
+            ? settingsAvailable
+              ? `<a class="icon-button settings" href="stripe://settings/" aria-label="設定を開く">⚙</a>`
+              : `<button class="icon-button settings" type="button" aria-label="設定はAndroidネイティブアプリでのみ利用できます" disabled>⚙</button>`
             : ''
       }
     </header>
-  `
+  `;
+}
+
+function isTerminalModeAvailable(mode) {
+  if (mode === 'tap-to-pay-development') {
+    return isNativePlatform && ['ios', 'android'].includes(platform);
+  }
+  if (mode === 'app-on-devices') {
+    return isNativePlatform && platform === 'android';
+  }
+  return true;
 }
 
 function homePage() {
   const terminalModes = [
-    ['tap-to-pay-simulated', 'Tap to Pay（シミュレーション）'],
     ['internet-simulated', 'インターネット（シミュレーション）'],
+    ['tap-to-pay-simulated', 'Tap to Pay（シミュレーション）'],
     ['internet-development', 'インターネット（開発環境・S700実機）'],
+    ['tap-to-pay-development', 'Tap to Pay（開発環境・実機）'],
     ['app-on-devices', 'App on Devices'],
-  ]
+  ];
 
   return `
     ${headerMarkup({ settings: true })}
@@ -401,37 +444,39 @@ function homePage() {
       <fieldset class="terminal-mode-picker">
         <legend>リーダーを選択</legend>
         ${terminalModes
-          .map(
-            ([value, label]) => `
-              <label class="radio-option">
+          .map(([value, label]) => {
+            const available = isTerminalModeAvailable(value);
+            return `
+              <label class="radio-option${available ? '' : ' radio-option--disabled'}">
                 <input
                   type="radio"
                   name="terminal-mode"
                   value="${value}"
                   ${state.terminalMode === value ? 'checked' : ''}
+                  ${available ? '' : 'disabled'}
                 >
                 <span>${label}</span>
               </label>
-            `,
-          )
+            `;
+          })
           .join('')}
       </fieldset>
     </main>
     <footer class="footer">
       <button class="primary-button" data-action="new-payment">新しい決済</button>
     </footer>
-  `
+  `;
 }
 
 function amountPage() {
-  const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   return `
     ${headerMarkup({ backTo: 'home' })}
     <main class="page centered">
       <div class="amount-panel">
         <h2>金額を入力</h2>
         <div class="amount-display">${amountDisplay()}</div>
-        <p class="amount-hint">最低決済金額は￥50です</p>
+        <p class="amount-hint">最低決済金額は$0.50です</p>
         <div class="keypad" aria-label="金額入力キーパッド">
           ${digits.map((digit) => `<button data-action="digit" data-value="${digit}">${digit}</button>`).join('')}
           <button data-action="backspace" aria-label="1文字削除">⌫</button>
@@ -445,16 +490,18 @@ function amountPage() {
         決済をリクエスト
       </button>
     </footer>
-  `
+  `;
 }
 
 function receiptPage() {
   return `
     ${headerMarkup()}
     <main class="page centered">
-      <div>
+      <div class="payment-success">
+        <div class="success-check" aria-hidden="true">✓</div>
+        <h2 class="success-title">決済に成功しました</h2>
         <h2 class="receipt-amount">${amountDisplay()}</h2>
-        <p>レシートをどの方法で受け取りますか？</p>
+        <p class="success-message">レシートをどの方法で受け取りますか？</p>
       </div>
     </main>
     <footer class="footer receipt-actions">
@@ -463,7 +510,7 @@ function receiptPage() {
       <button class="primary-button" disabled>印刷</button>
       <button class="secondary-button" data-action="finish-payment">レシート不要</button>
     </footer>
-  `
+  `;
 }
 
 function emailPage() {
@@ -476,7 +523,7 @@ function emailPage() {
         <button type="button" class="primary-button" data-action="send-email" disabled>送信</button>
       </form>
     </main>
-  `
+  `;
 }
 
 function challengePromptMarkup() {
@@ -490,7 +537,7 @@ function challengePromptMarkup() {
         <button data-action="accept-challenge">チャレンジ開始</button>
       </div>
     </dialog>
-  `
+  `;
 }
 
 function challengeDialogMarkup() {
@@ -501,12 +548,12 @@ function challengeDialogMarkup() {
         <div id="challenge-content">${challengeMarkup({ running: false, elapsedMs: 0 })}</div>
       </div>
     </dialog>
-  `
+  `;
 }
 
 function challengeMarkup({ running, elapsedMs, finished = false, success = false }) {
-  const seconds = elapsedMs / 1000
-  const hideTimer = running && seconds > 10 && seconds < 15
+  const seconds = elapsedMs / 1000;
+  const hideTimer = running && seconds > 10 && seconds < 15;
 
   if (finished && success) {
     return `
@@ -519,7 +566,7 @@ function challengeMarkup({ running, elapsedMs, finished = false, success = false
       <footer class="modal-footer">
         <button data-action="finish-challenge" data-success="true">完了</button>
       </footer>
-    `
+    `;
   }
 
   const result = finished
@@ -529,7 +576,7 @@ function challengeMarkup({ running, elapsedMs, finished = false, success = false
         <span>何度でも挑戦できます。</span>
       </div>
     `
-    : ''
+    : '';
 
   return `
     <main class="page centered challenge-main">
@@ -547,7 +594,7 @@ function challengeMarkup({ running, elapsedMs, finished = false, success = false
       ${result}
       <button data-action="finish-challenge" data-success="false">完了</button>
     </footer>
-  `
+  `;
 }
 
 function errorDialogMarkup() {
@@ -559,20 +606,20 @@ function errorDialogMarkup() {
         <button data-action="dismiss-error">閉じる</button>
       </div>
     </dialog>
-  `
+  `;
 }
 
-function loadingMarkup() {
+function loadingMarkup(message) {
   return `
     <div class="loading-overlay" role="status" aria-live="polite">
       <div class="spinner"></div>
-      <span>決済処理中...</span>
+      <span>${message}</span>
     </div>
-  `
+  `;
 }
 
 function escapeHtml(value) {
-  const element = document.createElement('div')
-  element.textContent = value
-  return element.innerHTML
+  const element = document.createElement('div');
+  element.textContent = value;
+  return element.innerHTML;
 }

@@ -1,6 +1,11 @@
 :root {
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
     sans-serif;
   color: #1d1b20;
   background: #f7f2fa;
@@ -11,9 +16,12 @@
   --on-primary: #fff;
   --surface: #fffbfe;
   --surface-variant: #e7e0ec;
+  --on-surface-variant: #49454f;
   --outline: #79747e;
   --muted: #79747e;
   --danger: #ba1a1a;
+  --disabled-text: rgb(29 27 32 / 38%);
+  --disabled-background: rgb(29 27 32 / 12%);
 }
 
 * {
@@ -62,16 +70,17 @@ input:focus-visible {
   min-height: 100dvh;
   margin: 0 auto;
   display: grid;
-  grid-template-rows: 64px minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--surface);
   box-shadow: 0 0 28px rgb(0 0 0 / 12%);
 }
 
 .toolbar {
-  min-height: 64px;
+  min-height: calc(64px + env(safe-area-inset-top));
   display: flex;
   align-items: center;
-  padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px
+    calc(12px + env(safe-area-inset-left));
   background: var(--surface);
 }
 
@@ -92,6 +101,12 @@ input:focus-visible {
 
 .icon-button:hover {
   background: rgb(103 80 164 / 8%);
+}
+
+.icon-button:disabled {
+  color: var(--disabled-text);
+  background: transparent;
+  cursor: not-allowed;
 }
 
 .icon-button.settings {
@@ -183,6 +198,15 @@ h2 {
   background: rgb(103 80 164 / 10%);
 }
 
+.radio-option--disabled {
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+.radio-option--disabled:hover {
+  background: transparent;
+}
+
 .radio-option input {
   width: 20px;
   height: 20px;
@@ -193,7 +217,8 @@ h2 {
 .footer {
   display: grid;
   gap: 12px;
-  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom))
+    calc(16px + env(safe-area-inset-left));
   background: var(--surface);
 }
 
@@ -227,13 +252,13 @@ h2 {
 }
 
 .primary-button:disabled {
-  color: rgb(29 27 32 / 38%);
-  background: rgb(29 27 32 / 12%);
+  color: var(--disabled-text);
+  background: var(--disabled-background);
   cursor: not-allowed;
 }
 
 .secondary-button {
-  color: #49454f;
+  color: var(--on-surface-variant);
   background: var(--surface-variant);
 }
 
@@ -288,9 +313,50 @@ h2 {
   background: rgb(103 80 164 / 8%);
 }
 
+.payment-success {
+  display: grid;
+  justify-items: center;
+}
+
+.success-check {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #16a34a;
+  font-size: 2.8rem;
+  font-weight: 700;
+  animation: success-pop 360ms ease-out;
+}
+
+.success-title {
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
 .receipt-amount {
-  margin-bottom: 14px;
-  font-size: 2rem;
+  margin-bottom: 24px;
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
+.success-message {
+  color: var(--muted);
+}
+
+@keyframes success-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .receipt-actions {
@@ -502,8 +568,11 @@ h2 {
     background: #1c1b1f;
     --surface: #1c1b1f;
     --surface-variant: #49454f;
+    --on-surface-variant: #e8def8;
     --outline: #938f99;
     --muted: #cac4d0;
+    --disabled-text: rgb(230 225 229 / 50%);
+    --disabled-background: rgb(230 225 229 / 12%);
   }
 
   body {
@@ -562,9 +631,7 @@ h2 {
     overflow: hidden;
     border: 1px solid rgb(103 80 164 / 16%);
     border-radius: 24px;
-    background:
-      radial-gradient(circle at 100% 0%, rgb(99 91 255 / 14%), transparent 36%),
-      var(--surface);
+    background: radial-gradient(circle at 100% 0%, rgb(99 91 255 / 14%), transparent 36%), var(--surface);
     box-shadow: 0 0 28px rgb(0 0 0 / 8%);
   }
 
@@ -639,7 +706,7 @@ h2 {
   }
 
   .activity-item:not(:last-child)::after {
-    content: "";
+    content: '';
     position: absolute;
     left: 14px;
     top: 32px;

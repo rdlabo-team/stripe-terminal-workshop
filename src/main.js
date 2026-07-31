@@ -1,4 +1,4 @@
-import './style.css'
-import { startApp } from './app.js'
+import './style.css';
+import { startApp } from './app.js';
 
-startApp(document.querySelector('#app'))
+startApp(document.querySelector('#app'));

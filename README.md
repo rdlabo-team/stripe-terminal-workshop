@@ -16,14 +16,17 @@ npm run dev
 npm run build
 ```
 
-## Capacitor・Android
+## Capacitor・Android・iOS
 
-Capacitor 8とAndroidプロジェクトはスターターへ設定済みです。
+Capacitor 8とAndroid・iOSプロジェクトは設定済みです。
 
 - App ID: `com.capacitor.stripe.devices`
 - App name: `app-on-devices`
 - Web directory: `dist`
 - Android build requirement: JDK 21
+
+`android:build` はmacOSにインストールされたJDK 21を自動検出します。
+見つからない場合は、JDK 21をインストールしてから再実行してください。
 
 WebアプリをビルドしてAndroidへ同期します。
 
@@ -31,7 +34,8 @@ WebアプリをビルドしてAndroidへ同期します。
 npm run cap:sync
 ```
 
-デバッグAPKまで作成する場合は次のコマンドを実行します。
+Stripe Terminalへ提出できる署名済みRelease APKを作成する場合は
+次のコマンドを実行します。
 
 ```sh
 npm run android:build
@@ -40,8 +44,19 @@ npm run android:build
 生成先:
 
 ```text
-android/app/build/outputs/apk/debug/app-debug.apk
+android/app/build/outputs/apk/release/app-release.apk
 ```
+
+iOSを同期してビルドします。
+
+```sh
+npm run cap:sync:ios
+npm run ios:build
+```
+
+Tap to Pay開発環境はAngularデモと同様にStripeのテストモードを使用します。
+Appleの`com.apple.developer.proximity-reader.payment.acceptance` entitlementは
+使用しません。
 
 ## Stripe Terminal連携
 
@@ -59,12 +74,17 @@ npx cap sync android
 最初の画面で選択された接続方式は、両方の関数へ `mode` として渡されます。
 
 - `tap-to-pay-simulated`
+- `tap-to-pay-development`
 - `internet-simulated`
 - `internet-development`
 - `app-on-devices`
 
 `internet-development` は疑似動作しません。PCブラウザまたはCapacitorアプリから
 当日割り当てられたオンラインのStripe Reader S700実機を検索して接続します。
+
+`tap-to-pay-development` はiOSまたはAndroidのネイティブ実機上で
+Stripe Terminal SDKのテストモードを動かします。物理カードをNFCで読み取る
+本番のTap to Payではありません。
 
 Webではシミュレーション方式のみReaderなしで画面遷移を確認できます。
 インターネット開発環境とAndroidでは公開Dev環境を使い、`requestPayment()` が
@@ -74,8 +94,11 @@ Webではシミュレーション方式のみReaderなしで画面遷移を確�
 
 ```js
 {
-  amount: 1250,   // 最小通貨単位。JPYの場合は1,250円
-  currency: 'jpy',
+  amount: 1250,   // 最小通貨単位。USDの場合は$12.50
+  currency: 'usd',
   mode: 'app-on-devices'
 }
 ```
+
+公開Dev環境は米国のStripeテストアカウントとTerminalロケーションを使用するため、
+全モードで金額をUSD表示し、PaymentIntentの通貨を`usd`で作成します。
