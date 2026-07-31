@@ -1,7 +1,7 @@
 # Stripe Terminal ワークショップ
 
 ViteとVanilla JavaScriptで作られたStripe Terminalワークショップの完成版です。
-Webでは疑似決済、AndroidではStripe Terminalによる実決済を実行できます。
+WebとCapacitorアプリでStripe Terminalによるテスト決済を実行できます。
 
 ## 開発
 
@@ -86,9 +86,11 @@ npx cap sync android
 Stripe Terminal SDKのテストモードを動かします。物理カードをNFCで読み取る
 本番のTap to Payではありません。
 
-Webではシミュレーション方式のみReaderなしで画面遷移を確認できます。
-インターネット開発環境とAndroidでは公開Dev環境を使い、`requestPayment()` が
-正常終了するとレシート画面へ進みます。
+Webの`internet-simulated`では、Community Plugin経由でStripe Terminalの
+Simulated Readerへ接続し、テスト用PaymentIntentの作成から決済確定まで実行します。
+
+Tap to PayとApps on DevicesをWebで選択した場合は、対応するネイティブ環境が
+必要なため、画面上の動作のみをシミュレーションします。
 
 `requestPayment()` に渡される値は次の形式です。
 
