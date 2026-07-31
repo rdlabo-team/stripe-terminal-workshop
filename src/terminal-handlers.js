@@ -23,14 +23,17 @@ const locationIdByMode = {
 
 let connectedMode
 let initializationPromise
+let activityReporter = () => {}
+let eventListenersInstalled = false
 
 export async function initializeTerminal({ mode, report = () => {} }) {
+  activityReporter = report
   if (!Capacitor.isNativePlatform()) {
     await simulateInitialization(mode, report)
     return
   }
   if (connectedMode === mode) {
-    report('Reader already connected')
+    report('Reader already connected', 'complete', 'system')
     return
   }
   if (initializationPromise) return initializationPromise
@@ -58,7 +61,7 @@ export async function requestPayment({
 
   await initializeTerminal({ mode, report })
 
-  report('Creating PaymentIntent', 'pending')
+  report('HttpClientPaymentIntent', 'pending', 'method')
   const response = await fetch(`${API_BASE_URL}connection/intent`, {
     method: 'POST',
     headers: {
@@ -75,14 +78,16 @@ export async function requestPayment({
   if (!paymentIntent) {
     throw new Error('PaymentIntent was not returned by the server')
   }
-  report('Creating PaymentIntent', 'complete')
+  report('HttpClientPaymentIntent', 'complete', 'method')
 
-  report('Collecting payment method', 'pending')
+  report('collectPaymentMethod', 'pending', 'method')
   await StripeTerminal.collectPaymentMethod({ paymentIntent })
-  report('Collecting payment method', 'complete')
-  report('Confirming PaymentIntent', 'pending')
+  report('collectPaymentMethod', 'complete', 'method')
+  report('confirmPaymentIntent', 'pending', 'method')
   await StripeTerminal.confirmPaymentIntent()
-  report('Confirming PaymentIntent', 'complete')
+  report('confirmPaymentIntent', 'complete', 'method')
+  await StripeTerminal.disconnectReader()
+  connectedMode = undefined
 }
 
 async function connectTerminal(mode, report) {
@@ -94,38 +99,39 @@ async function connectTerminal(mode, report) {
     connectedMode = undefined
   }
 
-  report('Initializing Terminal SDK', 'pending')
+  await ensureEventListeners(report)
+
+  report('initialize', 'pending', 'method')
   await StripeTerminal.initialize({
     tokenProviderEndpoint: `${API_BASE_URL}connection/token`,
     isTest: mode !== 'internet-development',
   })
-  report('Initializing Terminal SDK', 'complete')
+  report('initialize', 'complete', 'method')
 
   if (type === TerminalConnectTypes.HandOff) {
     await connectHandOffReader(type, locationIdByMode[mode], report)
     return
   }
 
-  report('Discovering readers', 'pending')
+  report('discoverReaders', 'pending', 'method')
   const { readers } = await StripeTerminal.discoverReaders({
     type,
     locationId: locationIdByMode[mode],
   })
-  report('Discovering readers', 'complete')
+  report('discoverReaders', 'complete', 'method')
   const reader = readers[0]
   if (!reader) throw new Error('No Stripe Terminal reader was found')
-  report(`Reader found: ${reader.label || reader.serialNumber || reader.deviceType}`)
 
-  report('Connecting reader', 'pending')
+  report('connectReader', 'pending', 'method')
   await StripeTerminal.connectReader({ reader })
-  report('Connecting reader', 'complete')
+  report('connectReader', 'complete', 'method')
 }
 
 async function connectHandOffReader(type, locationId, report) {
   let listener
 
   try {
-    report('Discovering App on Devices', 'pending')
+    report('discoverReaders', 'pending', 'method')
     await new Promise(async (resolve, reject) => {
       listener = await StripeTerminal.addListener(
         TerminalEventsEnum.DiscoveredReaders,
@@ -134,11 +140,10 @@ async function connectHandOffReader(type, locationId, report) {
           if (!reader) return
 
           try {
-            report('Discovering App on Devices', 'complete')
-            report(`Reader found: ${reader.label || reader.serialNumber || reader.deviceType}`)
-            report('Connecting reader', 'pending')
+            report('discoverReaders', 'complete', 'method')
+            report('connectReader', 'pending', 'method')
             await StripeTerminal.connectReader({ reader })
-            report('Connecting reader', 'complete')
+            report('connectReader', 'complete', 'method')
             resolve()
           } catch (error) {
             reject(error)
@@ -157,26 +162,64 @@ async function connectHandOffReader(type, locationId, report) {
 }
 
 async function simulateInitialization(mode, report) {
-  await simulatedStep('Initializing Terminal SDK', report)
-  await simulatedStep('Discovering readers', report)
-  const readerName =
-    mode === 'tap-to-pay-simulated'
-      ? 'Simulated Tap to Pay'
-      : mode === 'app-on-devices'
-        ? 'Simulated DevKit'
-        : 'Simulated Internet reader'
-  report(`Reader found: ${readerName}`)
-  await simulatedStep('Connecting reader', report)
+  void mode
+  await simulatedMethod('initialize', TerminalEventsEnum.Loaded, report)
+  await simulatedMethod(
+    'discoverReaders',
+    TerminalEventsEnum.DiscoveredReaders,
+    report,
+  )
+  await simulatedMethod(
+    'connectReader',
+    TerminalEventsEnum.ConnectedReader,
+    report,
+  )
 }
 
 async function simulatePayment(report) {
-  await simulatedStep('Creating PaymentIntent', report)
-  await simulatedStep('Collecting payment method', report, 700)
-  await simulatedStep('Confirming PaymentIntent', report)
+  await simulatedMethod('HttpClientPaymentIntent', null, report)
+  await simulatedMethod(
+    'collectPaymentMethod',
+    TerminalEventsEnum.CollectedPaymentIntent,
+    report,
+    700,
+  )
+  await simulatedMethod(
+    'confirmPaymentIntent',
+    TerminalEventsEnum.ConfirmedPaymentIntent,
+    report,
+  )
+  await new Promise((resolve) => setTimeout(resolve, 250))
+  report(TerminalEventsEnum.DisconnectedReader, 'complete', 'event')
 }
 
-async function simulatedStep(label, report, duration = 450) {
-  report(label, 'pending')
+async function simulatedMethod(method, event, report, duration = 450) {
+  report(method, 'pending', 'method')
   await new Promise((resolve) => setTimeout(resolve, duration))
-  report(label, 'complete')
+  report(method, 'complete', 'method')
+  if (event) report(event, 'complete', 'event')
+}
+
+async function ensureEventListeners(report) {
+  activityReporter = report
+  if (eventListenersInstalled) return
+
+  const events = [
+    TerminalEventsEnum.Loaded,
+    TerminalEventsEnum.DiscoveredReaders,
+    TerminalEventsEnum.ConnectedReader,
+    TerminalEventsEnum.CollectedPaymentIntent,
+    TerminalEventsEnum.ConfirmedPaymentIntent,
+    TerminalEventsEnum.DisconnectedReader,
+  ]
+
+  for (const event of events) {
+    await StripeTerminal.addListener(event, () => {
+      activityReporter(event, 'complete', 'event')
+      if (event === TerminalEventsEnum.DisconnectedReader) {
+        connectedMode = undefined
+      }
+    })
+  }
+  eventListenersInstalled = true
 }

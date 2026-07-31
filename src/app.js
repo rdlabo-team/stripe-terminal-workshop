@@ -60,7 +60,11 @@ async function onClick(event) {
 
   if (action === 'new-payment') {
     state.activities = []
-    reportActivity(`Mode: ${terminalModeLabel(state.terminalMode)}`, 'complete')
+    reportActivity(
+      `Mode: ${terminalModeLabel(state.terminalMode)}`,
+      'complete',
+      'system',
+    )
     try {
       await initializeTerminal({
         mode: state.terminalMode,
@@ -257,7 +261,7 @@ function render() {
   if (errorDialog) errorDialog.showModal()
 }
 
-function reportActivity(label, status = 'complete') {
+function reportActivity(label, status = 'complete', type = 'system') {
   const pending = [...state.activities]
     .reverse()
     .find((activity) => activity.label === label && activity.status === 'pending')
@@ -268,6 +272,7 @@ function reportActivity(label, status = 'complete') {
     state.activities.push({
       label,
       status,
+      type,
       time: new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
@@ -318,7 +323,10 @@ function activityItemMarkup(activity) {
       <span class="activity-icon">${icon}</span>
       <div>
         <strong>${escapeHtml(activity.label)}</strong>
-        <time>${activity.time}</time>
+        <span class="activity-meta">
+          <b>${activity.type}</b>
+          <time>${activity.time}</time>
+        </span>
       </div>
     </li>
   `

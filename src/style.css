@@ -643,7 +643,7 @@ h2 {
   }
 
   .activity-item strong,
-  .activity-item time {
+  .activity-meta {
     display: block;
   }
 
@@ -652,8 +652,24 @@ h2 {
     font-size: 0.92rem;
   }
 
-  .activity-item time {
+  .activity-meta {
     margin-top: 3px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .activity-meta b {
+    padding: 2px 5px;
+    border-radius: 4px;
+    color: var(--primary);
+    background: rgb(103 80 164 / 10%);
+    font-size: 0.58rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .activity-item time {
     color: var(--muted);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
