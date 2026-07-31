@@ -6,8 +6,8 @@ import {
   TerminalConnectTypes,
   TerminalEventsEnum,
 } from '@capacitor-community/stripe-terminal';
+import { API_BASE_URL, LOCATION_ID_BY_MODE } from './config.js';
 
-const API_BASE_URL = 'https://j3x0ln9gj7.execute-api.ap-northeast-1.amazonaws.com/dev/';
 const connectTypeByMode = {
   'tap-to-pay-simulated': TerminalConnectTypes.TapToPay,
   'tap-to-pay-development': TerminalConnectTypes.TapToPay,
@@ -16,56 +16,39 @@ const connectTypeByMode = {
   'app-on-devices': TerminalConnectTypes.HandOff,
 };
 
-const locationIdByMode = {
-  'tap-to-pay-simulated': 'tml_FOUOdQVIxvVdvN',
-  'tap-to-pay-development': 'tml_FOUOdQVIxvVdvN',
-  'internet-simulated': 'tml_FOUOdQVIxvVdvN',
-  'internet-development': 'tml_FOUOdQVIxvVdvN',
-  'app-on-devices': 'tml_GLtRqww2teK7X0',
-};
-
 let connectedMode;
-let initializationPromise;
-let activityReporter = () => {};
+let initializedForTestMode;
+let reportActivityToScreen = () => {};
 let eventListenersInstalled = false;
 
 export async function initializeTerminal({ mode, report = () => {} }) {
-  activityReporter = report;
   if (!Capacitor.isNativePlatform() && mode === 'tap-to-pay-development') {
     throw new Error('Tap to Pay実機はiOSまたはAndroidのネイティブアプリで実行してください。');
   }
-  if (!Capacitor.isNativePlatform() && mode !== 'internet-development') {
-    await simulateInitialization(mode, report);
-    return;
-  }
+
   if (connectedMode === mode) {
     report('リーダー接続済み', 'complete', 'system');
     return;
   }
-  if (initializationPromise) {
-    return initializationPromise;
-  }
 
-  initializationPromise = connectTerminal(mode, report);
-
-  try {
-    await initializationPromise;
+  if (usesBrowserSimulation(mode)) {
+    await simulateInitialization(report);
     connectedMode = mode;
-  } finally {
-    initializationPromise = undefined;
-  }
-}
-
-export async function requestPayment({ amount, currency, mode, report = () => {} }) {
-  if (!Capacitor.isNativePlatform() && mode === 'tap-to-pay-development') {
-    throw new Error('Tap to Pay実機はiOSまたはAndroidのネイティブアプリで実行してください。');
-  }
-  if (!Capacitor.isNativePlatform() && mode !== 'internet-development') {
-    await simulatePayment(report);
     return;
   }
 
+  await connectTerminal(mode, report);
+  connectedMode = mode;
+}
+
+export async function requestPayment({ amount, currency, mode, report = () => {} }) {
   await initializeTerminal({ mode, report });
+
+  if (usesBrowserSimulation(mode)) {
+    await simulatePayment(report);
+    connectedMode = undefined;
+    return;
+  }
 
   report('HttpClientPaymentIntent', 'pending', 'method');
   const response = await fetch(`${API_BASE_URL}connection/intent`, {
@@ -77,21 +60,10 @@ export async function requestPayment({ amount, currency, mode, report = () => {}
   });
 
   if (!response.ok) {
-    const responseBody = await response.text();
-    let detail = responseBody;
-    try {
-      const parsed = JSON.parse(responseBody);
-      detail = parsed.message || parsed.error?.message || responseBody;
-    } catch {
-      // JSON以外のエラー本文はそのまま表示する
-    }
-    throw new Error(`PaymentIntentの作成に失敗しました（${response.status}）${detail ? `: ${detail}` : ''}`);
+    throw new Error(`PaymentIntentの作成に失敗しました（${response.status}）`);
   }
 
   const { paymentIntent } = await response.json();
-  if (!paymentIntent) {
-    throw new Error('サーバーからPaymentIntentが返されませんでした');
-  }
   report('HttpClientPaymentIntent', 'complete', 'method');
 
   report('collectPaymentMethod', 'pending', 'method');
@@ -129,6 +101,7 @@ async function runPaymentOperation(mode, completionEvent, operation) {
 
 async function connectTerminal(mode, report) {
   const type = connectTypeByMode[mode];
+  const isTest = !['internet-development', 'app-on-devices'].includes(mode);
   if (!type) {
     throw new Error(`未対応のTerminal接続方式です: ${mode}`);
   }
@@ -140,15 +113,20 @@ async function connectTerminal(mode, report) {
 
   await ensureEventListeners(report);
 
-  report('initialize', 'pending', 'method');
-  await StripeTerminal.initialize({
-    tokenProviderEndpoint: `${API_BASE_URL}connection/token`,
-    isTest: !['internet-development', 'app-on-devices'].includes(mode),
-  });
-  report('initialize', 'complete', 'method');
+  if (initializedForTestMode === undefined) {
+    report('initialize', 'pending', 'method');
+    await StripeTerminal.initialize({
+      tokenProviderEndpoint: `${API_BASE_URL}connection/token`,
+      isTest,
+    });
+    initializedForTestMode = isTest;
+    report('initialize', 'complete', 'method');
+  } else if (initializedForTestMode !== isTest) {
+    throw new Error('テスト環境と開発環境を切り替える場合は、アプリを再起動してください。');
+  }
 
   report('discoverReaders', 'pending', 'method');
-  const readers = await discoverReadersOnce(type, locationIdByMode[mode]);
+  const readers = await discoverReadersOnce(type, LOCATION_ID_BY_MODE[mode]);
   report('discoverReaders', 'complete', 'method');
   const reader = selectReader(readers, mode);
   report(`接続先: ${reader.label || reader.serialNumber}（${reader.deviceType}）`, 'complete', 'system');
@@ -157,30 +135,26 @@ async function connectTerminal(mode, report) {
   await StripeTerminal.connectReader({
     reader,
     type,
-    locationId: locationIdByMode[mode],
+    locationId: LOCATION_ID_BY_MODE[mode],
   });
   report('connectReader', 'complete', 'method');
 }
 
 async function discoverReadersOnce(type, locationId) {
   let resolveReaders;
-  let rejectReaders;
-  const readersEvent = new Promise((resolve, reject) => {
+  let rejectDiscovery;
+  const readersFound = new Promise((resolve, reject) => {
     resolveReaders = resolve;
-    rejectReaders = reject;
+    rejectDiscovery = reject;
   });
   const listener = await StripeTerminal.addListener(TerminalEventsEnum.DiscoveredReaders, ({ readers }) =>
     resolveReaders(readers || []),
   );
 
   try {
-    Promise.resolve(
-      StripeTerminal.discoverReaders({
-        type,
-        locationId,
-      }),
-    ).catch(rejectReaders);
-    return await readersEvent;
+    // Reader一覧は戻り値ではなくDiscoveredReadersイベントから受け取ります。
+    Promise.resolve(StripeTerminal.discoverReaders({ type, locationId })).catch(rejectDiscovery);
+    return await readersFound;
   } finally {
     await listener.remove();
   }
@@ -206,8 +180,11 @@ function selectReader(readers, mode) {
   return reader;
 }
 
-async function simulateInitialization(mode, report) {
-  void mode;
+function usesBrowserSimulation(mode) {
+  return !Capacitor.isNativePlatform() && mode !== 'internet-development';
+}
+
+async function simulateInitialization(report) {
   await simulatedMethod('initialize', TerminalEventsEnum.Loaded, report);
   await simulatedMethod('discoverReaders', TerminalEventsEnum.DiscoveredReaders, report);
   await simulatedMethod('connectReader', TerminalEventsEnum.ConnectedReader, report);
@@ -231,7 +208,7 @@ async function simulatedMethod(method, event, report, duration = 450) {
 }
 
 async function ensureEventListeners(report) {
-  activityReporter = report;
+  reportActivityToScreen = report;
   if (eventListenersInstalled) {
     return;
   }
@@ -247,7 +224,7 @@ async function ensureEventListeners(report) {
 
   for (const event of events) {
     await StripeTerminal.addListener(event, () => {
-      activityReporter(event, 'complete', 'event');
+      reportActivityToScreen(event, 'complete', 'event');
       if (event === TerminalEventsEnum.DisconnectedReader) {
         connectedMode = undefined;
       }

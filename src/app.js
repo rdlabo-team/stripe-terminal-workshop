@@ -1,12 +1,20 @@
 import { initializeTerminal, requestPayment } from './terminal-handlers.js';
 import { Capacitor } from '@capacitor/core';
 import stripeLogo from './assets/stripe_logo.svg';
+import { PAYMENT_CURRENCY, PAYMENT_LOCALE } from './config.js';
 
 const routes = new Set(['home', 'amount', 'receipt', 'email']);
 const MINIMUM_AMOUNT = 50;
 const MAXIMUM_AMOUNT_LENGTH = 8;
 const isNativePlatform = Capacitor.isNativePlatform();
 const platform = Capacitor.getPlatform();
+const terminalModes = [
+  ['internet-simulated', 'インターネット（シミュレーション）'],
+  ['tap-to-pay-simulated', 'Tap to Pay（シミュレーション）'],
+  ['internet-development', 'インターネット（開発環境・S700実機）'],
+  ['tap-to-pay-development', 'Tap to Pay（開発環境・実機）'],
+  ['app-on-devices', 'App on Devices'],
+];
 
 const state = {
   route: routeFromHash(),
@@ -83,7 +91,7 @@ async function onClick(event) {
       showTerminalError(error);
     }
   } else if (action === 'back') {
-    history.length > 1 ? history.back() : navigate(value || 'home');
+    navigate(value || 'home');
   } else if (action === 'digit') {
     appendDigit(value);
   } else if (action === 'backspace') {
@@ -104,7 +112,8 @@ async function onClick(event) {
   } else if (action === 'finish-challenge') {
     const success = target.dataset.success === 'true';
     if (success) {
-      state.amountInput = String(Math.floor(Number.parseInt(state.amountInput, 10) / 2));
+      const discountedAmount = Math.floor(Number.parseInt(state.amountInput, 10) / 2);
+      state.amountInput = String(Math.max(discountedAmount, MINIMUM_AMOUNT));
     }
     clearChallengeTimer();
     closeDialog('challenge-dialog');
@@ -154,9 +163,9 @@ function amountInSmallestUnit() {
 }
 
 function amountDisplay() {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(PAYMENT_LOCALE, {
     style: 'currency',
-    currency: 'USD',
+    currency: PAYMENT_CURRENCY,
   }).format(amountInSmallestUnit() / 100);
 }
 
@@ -242,7 +251,7 @@ async function completePayment() {
   try {
     await requestPayment({
       amount: amountInSmallestUnit(),
-      currency: 'usd',
+      currency: PAYMENT_CURRENCY,
       mode: state.terminalMode,
       report: reportActivity,
     });
@@ -396,21 +405,25 @@ function pageMarkup() {
 }
 
 function headerMarkup({ backTo, settings = false } = {}) {
-  const settingsAvailable = isNativePlatform && platform === 'android';
+  let action = '';
+  if (backTo) {
+    action = `<button class="icon-button" data-action="back" data-value="${backTo}" aria-label="戻る">‹</button>`;
+  } else if (settings) {
+    action = settingsButtonMarkup();
+  }
 
   return `
     <header class="toolbar">
-      ${
-        backTo
-          ? `<button class="icon-button" data-action="back" data-value="${backTo}" aria-label="戻る">‹</button>`
-          : settings
-            ? settingsAvailable
-              ? `<a class="icon-button settings" href="stripe://settings/" aria-label="設定を開く">⚙</a>`
-              : `<button class="icon-button settings" type="button" aria-label="設定はAndroidネイティブアプリでのみ利用できます" disabled>⚙</button>`
-            : ''
-      }
+      ${action}
     </header>
   `;
+}
+
+function settingsButtonMarkup() {
+  if (isNativePlatform && platform === 'android') {
+    return '<a class="icon-button settings" href="stripe://settings/" aria-label="設定を開く">⚙</a>';
+  }
+  return '<button class="icon-button settings" type="button" aria-label="設定はAndroidネイティブアプリでのみ利用できます" disabled>⚙</button>';
 }
 
 function isTerminalModeAvailable(mode) {
@@ -424,14 +437,6 @@ function isTerminalModeAvailable(mode) {
 }
 
 function homePage() {
-  const terminalModes = [
-    ['internet-simulated', 'インターネット（シミュレーション）'],
-    ['tap-to-pay-simulated', 'Tap to Pay（シミュレーション）'],
-    ['internet-development', 'インターネット（開発環境・S700実機）'],
-    ['tap-to-pay-development', 'Tap to Pay（開発環境・実機）'],
-    ['app-on-devices', 'App on Devices'],
-  ];
-
   return `
     ${headerMarkup({ settings: true })}
     <main class="page home-page">

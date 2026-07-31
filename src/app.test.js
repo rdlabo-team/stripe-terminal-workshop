@@ -59,11 +59,12 @@ test('selected mode completes the payment flow and the timer can be stopped', as
   click('[data-action="accept-challenge"]');
   expect(document.querySelector('#challenge-dialog').open).toBe(true);
 
+  vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(15000);
   click('[data-action="start-challenge"]');
   expect(document.body.textContent).toContain('ストップ');
 
   click('[data-action="stop-challenge"]');
-  expect(document.body.textContent).toContain('残念');
+  expect(document.body.textContent).toContain('50%オフ');
 
   click('[data-action="finish-challenge"]');
   await vi.waitFor(() => {
