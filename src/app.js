@@ -354,7 +354,7 @@ function terminalModeLabel(mode) {
     {
       'tap-to-pay-simulated': 'Tap to Pay · シミュレーション',
       'internet-simulated': 'インターネット · シミュレーション',
-      'internet-development': 'インターネット · 開発環境',
+      'internet-development': 'インターネット · S700実機',
       'app-on-devices': 'App on Devices',
     }[mode] || mode
   )
@@ -385,7 +385,7 @@ function homePage() {
   const terminalModes = [
     ['tap-to-pay-simulated', 'Tap to Pay（シミュレーション）'],
     ['internet-simulated', 'インターネット（シミュレーション）'],
-    ['internet-development', 'インターネット（開発環境）'],
+    ['internet-development', 'インターネット（開発環境・S700実機）'],
     ['app-on-devices', 'App on Devices'],
   ]
 

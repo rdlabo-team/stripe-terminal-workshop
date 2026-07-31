@@ -63,8 +63,12 @@ npx cap sync android
 - `internet-development`
 - `app-on-devices`
 
-WebではTerminal処理をスキップするため、Readerなしでも画面遷移を確認できます。
-Androidでは公開Dev環境を使い、`requestPayment()` が正常終了するとレシート画面へ進みます。
+`internet-development` は疑似動作しません。PCブラウザまたはCapacitorアプリから
+当日割り当てられたオンラインのStripe Reader S700実機を検索して接続します。
+
+Webではシミュレーション方式のみReaderなしで画面遷移を確認できます。
+インターネット開発環境とAndroidでは公開Dev環境を使い、`requestPayment()` が
+正常終了するとレシート画面へ進みます。
 
 `requestPayment()` に渡される値は次の形式です。
 

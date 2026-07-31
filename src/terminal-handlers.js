@@ -1,5 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import {
+  DeviceType,
+  NetworkStatus,
   StripeTerminal,
   TerminalConnectTypes,
   TerminalEventsEnum,
@@ -28,7 +30,7 @@ let eventListenersInstalled = false
 
 export async function initializeTerminal({ mode, report = () => {} }) {
   activityReporter = report
-  if (!Capacitor.isNativePlatform()) {
+  if (!Capacitor.isNativePlatform() && mode !== 'internet-development') {
     await simulateInitialization(mode, report)
     return
   }
@@ -54,7 +56,7 @@ export async function requestPayment({
   mode,
   report = () => {},
 }) {
-  if (!Capacitor.isNativePlatform()) {
+  if (!Capacitor.isNativePlatform() && mode !== 'internet-development') {
     await simulatePayment(report)
     return
   }
@@ -119,12 +121,43 @@ async function connectTerminal(mode, report) {
     locationId: locationIdByMode[mode],
   })
   report('discoverReaders', 'complete', 'method')
-  const reader = readers[0]
-  if (!reader) throw new Error('Stripe Terminalリーダーが見つかりませんでした')
+  const reader = selectReader(readers, mode)
+  report(
+    `接続先: ${reader.label || reader.serialNumber}（${reader.deviceType}）`,
+    'complete',
+    'system',
+  )
 
   report('connectReader', 'pending', 'method')
   await StripeTerminal.connectReader({ reader })
   report('connectReader', 'complete', 'method')
+}
+
+function selectReader(readers, mode) {
+  if (mode !== 'internet-development') {
+    const reader = readers[0]
+    if (!reader) {
+      throw new Error('Stripe Terminalリーダーが見つかりませんでした')
+    }
+    return reader
+  }
+
+  const supportedTypes = new Set([
+    DeviceType.stripeS700,
+    DeviceType.stripeS700DevKit,
+  ])
+  const reader = readers.find(
+    (candidate) =>
+      candidate.status === NetworkStatus.Online &&
+      supportedTypes.has(candidate.deviceType),
+  )
+
+  if (!reader) {
+    throw new Error(
+      'オンラインのS700が見つかりません。当日割り当てられた端末の電源とネットワークを確認してください。',
+    )
+  }
+  return reader
 }
 
 async function connectHandOffReader(type, locationId, report) {
