@@ -263,7 +263,9 @@ h2 {
 }
 
 .keypad button {
-  min-height: 64px;
+  width: 64px;
+  height: 64px;
+  justify-self: center;
   border: 0;
   border-radius: 50%;
   color: var(--primary);
@@ -462,7 +464,8 @@ h2 {
   }
 
   .keypad button {
-    min-height: 48px;
+    width: 48px;
+    height: 48px;
   }
 
   .amount-display {
