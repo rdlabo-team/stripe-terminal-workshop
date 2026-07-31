@@ -70,8 +70,8 @@ Androidでは公開Dev環境を使い、`requestPayment()` が正常終了する
 
 ```js
 {
-  amount: 1250,   // 最小通貨単位。USDの場合は12.50ドル
-  currency: 'USD',
+  amount: 1250,   // 最小通貨単位。JPYの場合は1,250円
+  currency: 'jpy',
   mode: 'app-on-devices'
 }
 ```

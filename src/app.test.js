@@ -42,8 +42,9 @@ test('selected mode completes the payment flow and the timer can be stopped', as
     }),
   )
 
-  click('[data-action="digit"][data-value="1"]')
-  expect(document.body.textContent).toContain('$0.01')
+  click('[data-action="digit"][data-value="5"]')
+  click('[data-action="digit"][data-value="0"]')
+  expect(document.body.textContent).toContain('￥50')
 
   click('[data-action="request-payment"]')
   expect(document.querySelector('#challenge-prompt').open).toBe(true)
@@ -65,8 +66,8 @@ test('selected mode completes the payment flow and the timer can be stopped', as
   })
   expect(terminal.requestPayment).toHaveBeenCalledWith(
     expect.objectContaining({
-      amount: 1,
-      currency: 'USD',
+      amount: 50,
+      currency: 'jpy',
       mode: 'app-on-devices',
       report: expect.any(Function),
     }),

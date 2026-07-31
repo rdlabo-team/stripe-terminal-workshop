@@ -5,6 +5,8 @@ import {
 import stripeLogo from './assets/stripe_logo.svg'
 
 const routes = new Set(['home', 'amount', 'receipt', 'email'])
+const MINIMUM_AMOUNT = 50
+const MAXIMUM_AMOUNT_LENGTH = 8
 
 const state = {
   route: routeFromHash(),
@@ -133,21 +135,21 @@ function appendDigit(digit) {
   if (!/^\d$/.test(digit)) return
   if (state.amountInput === '0') {
     state.amountInput = digit === '0' ? '0' : digit
-  } else if (state.amountInput.length < 9) {
+  } else if (state.amountInput.length < MAXIMUM_AMOUNT_LENGTH) {
     state.amountInput += digit
   }
   render()
 }
 
-function amountInCents() {
+function amountInSmallestUnit() {
   return Number.parseInt(state.amountInput, 10) || 0
 }
 
 function amountDisplay() {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('ja-JP', {
     style: 'currency',
-    currency: 'USD',
-  }).format(amountInCents() / 100)
+    currency: 'JPY',
+  }).format(amountInSmallestUnit())
 }
 
 function openChallengePrompt() {
@@ -223,8 +225,8 @@ async function completePayment() {
 
   try {
     await requestPayment({
-      amount: amountInCents(),
-      currency: 'USD',
+      amount: amountInSmallestUnit(),
+      currency: 'jpy',
       mode: state.terminalMode,
       report: reportActivity,
     })
@@ -429,6 +431,7 @@ function amountPage() {
       <div class="amount-panel">
         <h2>金額を入力</h2>
         <div class="amount-display">${amountDisplay()}</div>
+        <p class="amount-hint">最低決済金額は￥50です</p>
         <div class="keypad" aria-label="金額入力キーパッド">
           ${digits.map((digit) => `<button data-action="digit" data-value="${digit}">${digit}</button>`).join('')}
           <button data-action="backspace" aria-label="1文字削除">⌫</button>
@@ -438,7 +441,7 @@ function amountPage() {
       </div>
     </main>
     <footer class="footer">
-      <button class="primary-button" data-action="request-payment" ${amountInCents() <= 0 ? 'disabled' : ''}>
+      <button class="primary-button" data-action="request-payment" ${amountInSmallestUnit() < MINIMUM_AMOUNT ? 'disabled' : ''}>
         決済をリクエスト
       </button>
     </footer>

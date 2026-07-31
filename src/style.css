@@ -253,9 +253,15 @@ h2 {
 }
 
 .amount-display {
-  margin: 8px 0 24px;
+  margin: 8px 0 4px;
   font-size: 2rem;
   font-weight: 600;
+}
+
+.amount-hint {
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .keypad {
@@ -473,7 +479,11 @@ h2 {
   }
 
   .amount-display {
-    margin-bottom: 8px;
+    margin-bottom: 4px;
+  }
+
+  .amount-hint {
+    margin-bottom: 4px;
   }
 
   .home-page {
