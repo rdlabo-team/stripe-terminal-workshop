@@ -62,7 +62,7 @@ async function onClick(event) {
   if (action === 'new-payment') {
     state.activities = []
     reportActivity(
-      `Mode: ${terminalModeLabel(state.terminalMode)}`,
+      `接続方式: ${terminalModeLabel(state.terminalMode)}`,
       'complete',
       'system',
     )
@@ -208,7 +208,7 @@ function updateChallengeTimer() {
   const seconds = challengeElapsedMs / 1000
   const hidden = seconds > 10 && seconds < 15
   timer.classList.toggle('timer-hidden', hidden)
-  timer.textContent = hidden ? '???' : `${seconds.toFixed(2)} sec`
+  timer.textContent = hidden ? '???' : `${seconds.toFixed(2)} 秒`
 }
 
 function clearChallengeTimer() {
@@ -237,7 +237,7 @@ async function completePayment() {
 }
 
 function showTerminalError(error) {
-  reportActivity('Terminal error', 'error')
+  reportActivity('Terminalエラー', 'error')
   state.error =
     error instanceof Error ? error.message : 'Stripe Terminalでエラーが発生しました。'
   render()
@@ -292,13 +292,13 @@ function reportActivity(label, status = 'complete', type = 'system') {
 
 function activityPanelMarkup() {
   return `
-    <aside class="activity-panel" aria-label="Terminal activity">
+    <aside class="activity-panel" aria-label="Terminalの動作">
       <div class="activity-header">
         <div>
-          <span class="activity-eyebrow">WORKSHOP CONSOLE</span>
-          <h2>Terminal Activity</h2>
+          <span class="activity-eyebrow">ワークショップコンソール</span>
+          <h2>Terminalの動作</h2>
         </div>
-        <span class="activity-live"><i></i> LIVE</span>
+        <span class="activity-live"><i></i> リアルタイム</span>
       </div>
       <div class="activity-mode">${terminalModeLabel(state.terminalMode)}</div>
       ${
@@ -308,7 +308,7 @@ function activityPanelMarkup() {
             </ol>`
           : `<div class="activity-empty">
               <span>◎</span>
-              <p>Choose a reader and start a payment to inspect the Terminal flow.</p>
+              <p>リーダーを選択して決済を始めると、Terminalの処理がここに表示されます。</p>
             </div>`
       }
     </aside>
@@ -329,7 +329,7 @@ function activityItemMarkup(activity) {
       <div>
         <strong>${escapeHtml(activity.label)}</strong>
         <span class="activity-meta">
-          <b>${activity.type}</b>
+          <b>${activityTypeLabel(activity.type)}</b>
           <time>${activity.time}</time>
         </span>
       </div>
@@ -337,12 +337,22 @@ function activityItemMarkup(activity) {
   `
 }
 
+function activityTypeLabel(type) {
+  return (
+    {
+      method: 'メソッド',
+      event: 'イベント',
+      system: 'システム',
+    }[type] || type
+  )
+}
+
 function terminalModeLabel(mode) {
   return (
     {
-      'tap-to-pay-simulated': 'Tap to Pay · Simulated',
-      'internet-simulated': 'Internet · Simulated',
-      'internet-development': 'Internet · Development',
+      'tap-to-pay-simulated': 'Tap to Pay · シミュレーション',
+      'internet-simulated': 'インターネット · シミュレーション',
+      'internet-development': 'インターネット · 開発環境',
       'app-on-devices': 'App on Devices',
     }[mode] || mode
   )
@@ -360,9 +370,9 @@ function headerMarkup({ backTo, settings = false } = {}) {
     <header class="toolbar">
       ${
         backTo
-          ? `<button class="icon-button" data-action="back" data-value="${backTo}" aria-label="Go back">‹</button>`
+          ? `<button class="icon-button" data-action="back" data-value="${backTo}" aria-label="戻る">‹</button>`
           : settings
-            ? `<a class="icon-button settings" href="stripe://settings/" aria-label="Open settings">⚙</a>`
+            ? `<a class="icon-button settings" href="stripe://settings/" aria-label="設定を開く">⚙</a>`
             : ''
       }
     </header>
@@ -371,9 +381,9 @@ function headerMarkup({ backTo, settings = false } = {}) {
 
 function homePage() {
   const terminalModes = [
-    ['tap-to-pay-simulated', 'Tap to Pay (Simulated)'],
-    ['internet-simulated', 'Internet (Simulated)'],
-    ['internet-development', 'Internet (Development)'],
+    ['tap-to-pay-simulated', 'Tap to Pay（シミュレーション）'],
+    ['internet-simulated', 'インターネット（シミュレーション）'],
+    ['internet-development', 'インターネット（開発環境）'],
     ['app-on-devices', 'App on Devices'],
   ]
 
@@ -384,10 +394,10 @@ function homePage() {
         <h1 class="stripe-wordmark">
           <img src="${stripeLogo}" alt="Stripe">
         </h1>
-        <p class="muted">Terminal sample app</p>
+        <p class="muted">Terminal サンプルアプリ</p>
       </div>
       <fieldset class="terminal-mode-picker">
-        <legend>Choose a reader</legend>
+        <legend>リーダーを選択</legend>
         ${terminalModes
           .map(
             ([value, label]) => `
@@ -406,7 +416,7 @@ function homePage() {
       </fieldset>
     </main>
     <footer class="footer">
-      <button class="primary-button" data-action="new-payment">New payment</button>
+      <button class="primary-button" data-action="new-payment">新しい決済</button>
     </footer>
   `
 }
@@ -417,11 +427,11 @@ function amountPage() {
     ${headerMarkup({ backTo: 'home' })}
     <main class="page centered">
       <div class="amount-panel">
-        <h2>Enter amount</h2>
+        <h2>金額を入力</h2>
         <div class="amount-display">${amountDisplay()}</div>
-        <div class="keypad" aria-label="Amount keypad">
+        <div class="keypad" aria-label="金額入力キーパッド">
           ${digits.map((digit) => `<button data-action="digit" data-value="${digit}">${digit}</button>`).join('')}
-          <button data-action="backspace" aria-label="Backspace">⌫</button>
+          <button data-action="backspace" aria-label="1文字削除">⌫</button>
           <button data-action="digit" data-value="0">0</button>
           <span></span>
         </div>
@@ -429,7 +439,7 @@ function amountPage() {
     </main>
     <footer class="footer">
       <button class="primary-button" data-action="request-payment" ${amountInCents() <= 0 ? 'disabled' : ''}>
-        Request payment
+        決済をリクエスト
       </button>
     </footer>
   `
@@ -441,14 +451,14 @@ function receiptPage() {
     <main class="page centered">
       <div>
         <h2 class="receipt-amount">${amountDisplay()}</h2>
-        <p>How would you like to receive a receipt?</p>
+        <p>レシートをどの方法で受け取りますか？</p>
       </div>
     </main>
     <footer class="footer receipt-actions">
-      <button class="primary-button" data-action="email-receipt">Email</button>
+      <button class="primary-button" data-action="email-receipt">メール</button>
       <button class="primary-button" disabled>SMS</button>
-      <button class="primary-button" disabled>Print</button>
-      <button class="secondary-button" data-action="finish-payment">No receipt</button>
+      <button class="primary-button" disabled>印刷</button>
+      <button class="secondary-button" data-action="finish-payment">レシート不要</button>
     </footer>
   `
 }
@@ -458,9 +468,9 @@ function emailPage() {
     ${headerMarkup({ backTo: 'receipt' })}
     <main class="page centered">
       <form id="email-form" class="email-form" onsubmit="return false">
-        <label for="email">email</label>
+        <label for="email">メールアドレス</label>
         <input id="email" name="email" type="email" autocomplete="email" required>
-        <button type="button" class="primary-button" data-action="send-email" disabled>Send</button>
+        <button type="button" class="primary-button" data-action="send-email" disabled>送信</button>
       </form>
     </main>
   `
@@ -469,12 +479,12 @@ function emailPage() {
 function challengePromptMarkup() {
   return `
     <dialog id="challenge-prompt" class="dialog prompt-dialog">
-      <h2>15-Second Challenge</h2>
-      <p class="dialog-subtitle">Stop the timer at exactly 15 seconds.</p>
-      <p>Think you can do it?</p>
+      <h2>15秒チャレンジ</h2>
+      <p class="dialog-subtitle">15秒ちょうどでタイマーを止めてください。</p>
+      <p>挑戦しますか？</p>
       <div class="dialog-actions">
-        <button data-action="skip-challenge">Not now</button>
-        <button data-action="accept-challenge">Start challenge</button>
+        <button data-action="skip-challenge">今はしない</button>
+        <button data-action="accept-challenge">チャレンジ開始</button>
       </div>
     </dialog>
   `
@@ -484,7 +494,7 @@ function challengeDialogMarkup() {
   return `
     <dialog id="challenge-dialog" class="dialog challenge-dialog">
       <div class="modal-shell">
-        <header class="toolbar modal-title">15-sec Challenge</header>
+        <header class="toolbar modal-title">15秒チャレンジ</header>
         <div id="challenge-content">${challengeMarkup({ running: false, elapsedMs: 0 })}</div>
       </div>
     </dialog>
@@ -499,12 +509,12 @@ function challengeMarkup({ running, elapsedMs, finished = false, success = false
     return `
       <main class="page centered challenge-main">
         <div>
-          <h2>Congratulations🎉</h2>
-          <h3>Perfect timing. 50% off!</h3>
+          <h2>おめでとうございます🎉</h2>
+          <h3>完璧なタイミング！50%オフ！</h3>
         </div>
       </main>
       <footer class="modal-footer">
-        <button data-action="finish-challenge" data-success="true">Finish</button>
+        <button data-action="finish-challenge" data-success="true">完了</button>
       </footer>
     `
   }
@@ -512,8 +522,8 @@ function challengeMarkup({ running, elapsedMs, finished = false, success = false
   const result = finished
     ? `
       <div class="challenge-result">
-        <strong>Too bad... it was ${seconds.toFixed(2)} seconds.</strong>
-        <span>You can try as many times as you like.</span>
+        <strong>残念……${seconds.toFixed(2)}秒でした。</strong>
+        <span>何度でも挑戦できます。</span>
       </div>
     `
     : ''
@@ -521,18 +531,18 @@ function challengeMarkup({ running, elapsedMs, finished = false, success = false
   return `
     <main class="page centered challenge-main">
       <div>
-        <h2>Stop at exactly 15.00s</h2>
+        <h2>15.00秒ちょうどで止めよう</h2>
         <div class="timer ${hideTimer ? 'timer-hidden' : ''}">
-          ${hideTimer ? '???' : `${seconds.toFixed(2)} sec`}
+          ${hideTimer ? '???' : `${seconds.toFixed(2)} 秒`}
         </div>
         <button class="${running ? 'danger-button' : 'primary-button compact'}" data-action="${running ? 'stop-challenge' : 'start-challenge'}">
-          ${running ? 'STOP' : 'START'}
+          ${running ? 'ストップ' : 'スタート'}
         </button>
       </div>
     </main>
     <footer class="modal-footer">
       ${result}
-      <button data-action="finish-challenge" data-success="false">Finish</button>
+      <button data-action="finish-challenge" data-success="false">完了</button>
     </footer>
   `
 }
@@ -540,10 +550,10 @@ function challengeMarkup({ running, elapsedMs, finished = false, success = false
 function errorDialogMarkup() {
   return `
     <dialog id="error-dialog" class="dialog prompt-dialog">
-      <h2>Payment error</h2>
+      <h2>決済エラー</h2>
       <p>${escapeHtml(state.error)}</p>
       <div class="dialog-actions">
-        <button data-action="dismiss-error">OK</button>
+        <button data-action="dismiss-error">閉じる</button>
       </div>
     </dialog>
   `
@@ -553,7 +563,7 @@ function loadingMarkup() {
   return `
     <div class="loading-overlay" role="status" aria-live="polite">
       <div class="spinner"></div>
-      <span>Processing payment...</span>
+      <span>決済処理中...</span>
     </div>
   `
 }

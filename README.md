@@ -1,4 +1,4 @@
-# Stripe Terminal Workshop
+# Stripe Terminal ワークショップ
 
 ViteとVanilla JavaScriptで作られたStripe Terminalワークショップの完成版です。
 Webでは疑似決済、AndroidではStripe Terminalによる実決済を実行できます。
@@ -16,7 +16,7 @@ npm run dev
 npm run build
 ```
 
-## Capacitor / Android
+## Capacitor・Android
 
 Capacitor 8とAndroidプロジェクトはスターターへ設定済みです。
 

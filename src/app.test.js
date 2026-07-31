@@ -33,7 +33,7 @@ test('selected mode completes the payment flow and the timer can be stopped', as
 
   click('[data-action="new-payment"]')
   await vi.waitFor(() => {
-    expect(document.body.textContent).toContain('Enter amount')
+    expect(document.body.textContent).toContain('金額を入力')
   })
   expect(terminal.initializeTerminal).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -52,15 +52,15 @@ test('selected mode completes the payment flow and the timer can be stopped', as
   expect(document.querySelector('#challenge-dialog').open).toBe(true)
 
   click('[data-action="start-challenge"]')
-  expect(document.body.textContent).toContain('STOP')
+  expect(document.body.textContent).toContain('ストップ')
 
   click('[data-action="stop-challenge"]')
-  expect(document.body.textContent).toContain('Too bad')
+  expect(document.body.textContent).toContain('残念')
 
   click('[data-action="finish-challenge"]')
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain(
-      'How would you like to receive a receipt?',
+      'レシートをどの方法で受け取りますか？',
     )
   })
   expect(terminal.requestPayment).toHaveBeenCalledWith(
@@ -73,7 +73,7 @@ test('selected mode completes the payment flow and the timer can be stopped', as
   )
 
   click('[data-action="finish-payment"]')
-  expect(document.body.textContent).toContain('Terminal sample app')
+  expect(document.body.textContent).toContain('Terminal サンプルアプリ')
 })
 
 function click(selector) {

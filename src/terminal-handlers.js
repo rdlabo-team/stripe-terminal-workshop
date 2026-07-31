@@ -33,7 +33,7 @@ export async function initializeTerminal({ mode, report = () => {} }) {
     return
   }
   if (connectedMode === mode) {
-    report('Reader already connected', 'complete', 'system')
+    report('リーダー接続済み', 'complete', 'system')
     return
   }
   if (initializationPromise) return initializationPromise
@@ -71,12 +71,12 @@ export async function requestPayment({
   })
 
   if (!response.ok) {
-    throw new Error(`PaymentIntent creation failed (${response.status})`)
+    throw new Error(`PaymentIntentの作成に失敗しました（${response.status}）`)
   }
 
   const { paymentIntent } = await response.json()
   if (!paymentIntent) {
-    throw new Error('PaymentIntent was not returned by the server')
+    throw new Error('サーバーからPaymentIntentが返されませんでした')
   }
   report('HttpClientPaymentIntent', 'complete', 'method')
 
@@ -92,7 +92,7 @@ export async function requestPayment({
 
 async function connectTerminal(mode, report) {
   const type = connectTypeByMode[mode]
-  if (!type) throw new Error(`Unsupported Terminal mode: ${mode}`)
+  if (!type) throw new Error(`未対応のTerminal接続方式です: ${mode}`)
 
   if (connectedMode) {
     await StripeTerminal.disconnectReader()
@@ -120,7 +120,7 @@ async function connectTerminal(mode, report) {
   })
   report('discoverReaders', 'complete', 'method')
   const reader = readers[0]
-  if (!reader) throw new Error('No Stripe Terminal reader was found')
+  if (!reader) throw new Error('Stripe Terminalリーダーが見つかりませんでした')
 
   report('connectReader', 'pending', 'method')
   await StripeTerminal.connectReader({ reader })
