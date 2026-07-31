@@ -1,20 +1,21 @@
 import { Capacitor } from '@capacitor/core';
-import {
-  DeviceType,
-  NetworkStatus,
-  StripeTerminal,
-  TerminalConnectTypes,
-  TerminalEventsEnum,
-} from '@capacitor-community/stripe-terminal';
+// TODO 1: プラグインをインストールしたら、importと接続方式表のコメントアウトを解除します。
+// import {
+//   DeviceType,
+//   NetworkStatus,
+//   StripeTerminal,
+//   TerminalConnectTypes,
+//   TerminalEventsEnum,
+// } from '@capacitor-community/stripe-terminal';
 import { API_BASE_URL, LOCATION_ID_BY_MODE } from './config.js';
 
-const connectTypeByMode = {
-  'tap-to-pay-simulated': TerminalConnectTypes.TapToPay,
-  'tap-to-pay-development': TerminalConnectTypes.TapToPay,
-  'internet-simulated': TerminalConnectTypes.Simulated,
-  'internet-development': TerminalConnectTypes.Internet,
-  'app-on-devices': TerminalConnectTypes.HandOff,
-};
+// const connectTypeByMode = {
+//   'tap-to-pay-simulated': TerminalConnectTypes.TapToPay,
+//   'tap-to-pay-development': TerminalConnectTypes.TapToPay,
+//   'internet-simulated': TerminalConnectTypes.Simulated,
+//   'internet-development': TerminalConnectTypes.Internet,
+//   'app-on-devices': TerminalConnectTypes.HandOff,
+// };
 
 let connectedMode;
 let initializedForTestMode;
@@ -67,13 +68,21 @@ export async function requestPayment({ amount, currency, mode, report = () => {}
   report('HttpClientPaymentIntent', 'complete', 'method');
 
   report('collectPaymentMethod', 'pending', 'method');
-  await runPaymentOperation(mode, TerminalEventsEnum.CollectedPaymentIntent, () =>
-    StripeTerminal.collectPaymentMethod({ paymentIntent }),
+  // TODO 5: 次の3行のコメントアウトを解除します。
+  // await runPaymentOperation(mode, TerminalEventsEnum.CollectedPaymentIntent, () =>
+  //   StripeTerminal.collectPaymentMethod({ paymentIntent }),
+  // );
+  throw new Error(
+    'src/terminal-handlers.jsを開いて、StripeTerminal.collectPaymentMethod()のコメントアウトを解除してください。',
   );
   report('collectPaymentMethod', 'complete', 'method');
   report('confirmPaymentIntent', 'pending', 'method');
-  await runPaymentOperation(mode, TerminalEventsEnum.ConfirmedPaymentIntent, () =>
-    StripeTerminal.confirmPaymentIntent(),
+  // TODO 6: 次の3行のコメントアウトを解除します。
+  // await runPaymentOperation(mode, TerminalEventsEnum.ConfirmedPaymentIntent, () =>
+  //   StripeTerminal.confirmPaymentIntent(),
+  // );
+  throw new Error(
+    'src/terminal-handlers.jsを開いて、StripeTerminal.confirmPaymentIntent()のコメントアウトを解除してください。',
   );
   report('confirmPaymentIntent', 'complete', 'method');
   await StripeTerminal.disconnectReader();
@@ -118,10 +127,14 @@ async function connectTerminal(mode, report) {
 
   if (initializedForTestMode === undefined) {
     report('initialize', 'pending', 'method');
-    await StripeTerminal.initialize({
-      tokenProviderEndpoint: `${API_BASE_URL}connection/token`,
-      isTest,
-    });
+    // TODO 2: 次の4行のコメントアウトを解除します。
+    // await StripeTerminal.initialize({
+    //   tokenProviderEndpoint: `${API_BASE_URL}connection/token`,
+    //   isTest,
+    // });
+    throw new Error(
+      'src/terminal-handlers.jsを開いて、StripeTerminal.initialize()のコメントアウトを解除してください。',
+    );
     initializedForTestMode = isTest;
     report('initialize', 'complete', 'method');
   } else if (initializedForTestMode !== isTest) {
@@ -135,32 +148,39 @@ async function connectTerminal(mode, report) {
   report(`接続先: ${reader.label || reader.serialNumber}（${reader.deviceType}）`, 'complete', 'system');
 
   report('connectReader', 'pending', 'method');
-  await StripeTerminal.connectReader({
-    reader,
-    type,
-    locationId: LOCATION_ID_BY_MODE[mode],
-  });
+  // TODO 4: 次の5行のコメントアウトを解除します。
+  // await StripeTerminal.connectReader({
+  //   reader,
+  //   type,
+  //   locationId: LOCATION_ID_BY_MODE[mode],
+  // });
+  throw new Error(
+    'src/terminal-handlers.jsを開いて、StripeTerminal.connectReader()のコメントアウトを解除してください。',
+  );
   report('connectReader', 'complete', 'method');
 }
 
 async function discoverReadersOnce(type, locationId) {
-  let resolveReaders;
-  let rejectDiscovery;
-  const readersFound = new Promise((resolve, reject) => {
-    resolveReaders = resolve;
-    rejectDiscovery = reject;
-  });
-  const listener = await StripeTerminal.addListener(TerminalEventsEnum.DiscoveredReaders, ({ readers }) =>
-    resolveReaders(readers || []),
-  );
-
-  try {
-    // Reader一覧は戻り値ではなくDiscoveredReadersイベントから受け取ります。
-    Promise.resolve(StripeTerminal.discoverReaders({ type, locationId })).catch(rejectDiscovery);
-    return await readersFound;
-  } finally {
-    await listener.remove();
-  }
+  // TODO 3: Reader一覧は戻り値ではなくDiscoveredReadersイベントから受け取ります。
+  // let resolveReaders;
+  // let rejectDiscovery;
+  // const readersFound = new Promise((resolve, reject) => {
+  //   resolveReaders = resolve;
+  //   rejectDiscovery = reject;
+  // });
+  // const listener = await StripeTerminal.addListener(TerminalEventsEnum.DiscoveredReaders, ({ readers }) =>
+  //   resolveReaders(readers || []),
+  // );
+  //
+  // try {
+  //   Promise.resolve(StripeTerminal.discoverReaders({ type, locationId })).catch(rejectDiscovery);
+  //   return await readersFound;
+  // } finally {
+  //   await listener.remove();
+  // }
+  void type;
+  void locationId;
+  throw new Error('src/terminal-handlers.jsを開いて、discoverReadersOnce()のコメントアウトを解除してください。');
 }
 
 function selectReader(readers, mode) {

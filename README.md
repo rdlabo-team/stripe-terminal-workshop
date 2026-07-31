@@ -1,111 +1,99 @@
 # Stripe Terminal ワークショップ
 
-ViteとVanilla JavaScriptで作られたStripe Terminalワークショップの完成版です。
-WebとCapacitorアプリでStripe Terminalによるテスト決済を実行できます。
+ViteとVanilla JavaScriptで作られたStripe Terminalワークショップのスターターキットです。
+画面とCapacitor設定は用意済みです。`src/terminal-handlers.js`のTODOを順番に進め、
+Stripe Terminalの初期化からテスト決済の確定までを実装します。
 
-## 開発
+## 1. セットアップ
+
+Node.js 22以降を使用します。
 
 ```sh
 npm install
 npm run dev
 ```
 
-プロダクションビルドは次のコマンドで確認できます。
+ブラウザに画面が表示されることを確認してください。この時点ではStripe Terminalプラグインを
+インストールしていないため、Terminal APIを使う操作はまだ実行できません。
+
+## 2. Stripe Terminalプラグインのインストール
 
 ```sh
+npm install @capacitor-community/stripe-terminal
+```
+
+`src/terminal-handlers.js`を開き、`TODO 1`のimportと接続方式表のコメントアウトを解除します。
+
+AndroidまたはiOSで動かす場合は、使用するプラットフォームの手順だけを実行します。
+プラットフォームの追加は最初の一度だけです。
+
+Android:
+
+```sh
+npx cap add android
+npm run cap:sync:android
+```
+
+iOS:
+
+```sh
+npx cap add ios
+npm run cap:sync:ios
+```
+
+## 3. Terminal APIの配線
+
+`src/terminal-handlers.js`のTODOを番号順に進めます。TODO 2〜6ではAPI呼び出しの
+コメントアウトを解除し、その直後にある案内用の`throw new Error(...)`を削除します。
+
+1. `StripeTerminal.initialize()`でTerminal SDKを初期化する
+2. `discoverReadersOnce()`でReaderを検索する
+3. `StripeTerminal.connectReader()`でReaderへ接続する
+4. `StripeTerminal.collectPaymentMethod()`で支払い方法を収集する
+5. `StripeTerminal.confirmPaymentIntent()`で決済を確定する
+
+Webの「インターネット（シミュレーション）」では、Community Plugin経由でStripe Terminalの
+Simulated Readerへ接続します。PaymentIntentの作成から決済確定まで実行できれば完成です。
+
+Tap to PayとApps on DevicesをWebで選択した場合は、対応するネイティブ環境が必要なため、
+画面上の動作のみをシミュレーションします。
+
+## 接続方式
+
+- `internet-simulated` — WebまたはネイティブのSimulated Reader
+- `tap-to-pay-simulated` — Tap to Payの画面シミュレーション
+- `internet-development` — 当日割り当てられたS700実機
+- `tap-to-pay-development` — iOSまたはAndroid実機のTap to Payテストモード
+- `app-on-devices` — Stripe Reader上で動作するApps on Devices
+
+公開Dev環境は米国のStripeテストアカウントを使用するため、金額はUSDで表示されます。
+APIのURLやTerminal Location IDなどの運営用設定は`src/config.js`に集約しています。
+通常、参加者がこのファイルを変更する必要はありません。
+
+## 動作確認
+
+```sh
+npm run fmt:check
+npm run lint
+npm test
 npm run build
 ```
 
-## Capacitor・Android・iOS
-
-Capacitor 8とAndroid・iOSプロジェクトは設定済みです。
-
-- App ID: `com.capacitor.stripe.devices`
-- App name: `app-on-devices`
-- Web directory: `dist`
-- Android build requirement: JDK 21
-
-`android:build` はmacOSにインストールされたJDK 21を自動検出します。
-見つからない場合は、JDK 21をインストールしてから再実行してください。
-
-WebアプリをビルドしてAndroidへ同期します。
+AndroidとiOSの両方を追加した場合は、まとめて同期できます。
 
 ```sh
 npm run cap:sync
 ```
 
-Stripe Terminalへ提出できる署名済みRelease APKを作成する場合は
-次のコマンドを実行します。
+ネイティブIDEで開く場合は、使用する方だけを実行します。
 
 ```sh
-npm run android:build
+npx cap open android
+npx cap open ios
 ```
 
-生成先:
+Capacitor設定:
 
-```text
-android/app/build/outputs/apk/release/app-release.apk
-```
-
-iOSを同期してビルドします。
-
-```sh
-npm run cap:sync:ios
-npm run ios:build
-```
-
-Tap to Pay開発環境はAngularデモと同様にStripeのテストモードを使用します。
-Appleの`com.apple.developer.proximity-reader.payment.acceptance` entitlementは
-使用しません。
-
-## Stripe Terminal連携
-
-Terminal連携は `src/terminal-handlers.js` に集約しています。
-
-- `initializeTerminal()` — Stripe Terminalの初期化、Readerの検索・接続
-- `requestPayment()` — PaymentIntentの作成、PaymentMethodの収集、決済の確定
-
-依存関係やネイティブプロジェクトを更新した場合はAndroidへ反映します。
-
-```sh
-npx cap sync android
-```
-
-最初の画面で選択された接続方式は、両方の関数へ `mode` として渡されます。
-
-- `tap-to-pay-simulated`
-- `tap-to-pay-development`
-- `internet-simulated`
-- `internet-development`
-- `app-on-devices`
-
-`internet-development` は疑似動作しません。PCブラウザまたはCapacitorアプリから
-当日割り当てられたオンラインのStripe Reader S700実機を検索して接続します。
-
-`tap-to-pay-development` はiOSまたはAndroidのネイティブ実機上で
-Stripe Terminal SDKのテストモードを動かします。物理カードをNFCで読み取る
-本番のTap to Payではありません。
-
-Webの`internet-simulated`では、Community Plugin経由でStripe Terminalの
-Simulated Readerへ接続し、テスト用PaymentIntentの作成から決済確定まで実行します。
-
-Tap to PayとApps on DevicesをWebで選択した場合は、対応するネイティブ環境が
-必要なため、画面上の動作のみをシミュレーションします。
-
-`requestPayment()` に渡される値は次の形式です。
-
-```js
-{
-  amount: 1250,   // 最小通貨単位。USDの場合は$12.50
-  currency: 'usd',
-  mode: 'app-on-devices'
-}
-```
-
-公開Dev環境は米国のStripeテストアカウントとTerminalロケーションを使用するため、
-全モードで金額をUSD表示し、PaymentIntentの通貨を`usd`で作成します。
-
-APIのURL、Terminal Location ID、通貨などのデモアカウント固有情報は
-`src/config.js`に集約しています。別のStripeアカウントを使用する場合は、
-講師または運営担当者がこのファイルの値を変更してください。
-通常、ワークショップ参加者が編集する必要はありません。
+- App ID: `com.capacitor.stripe.devices`
+- App name: `app-on-devices`
+- Web directory: `dist`
