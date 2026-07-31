@@ -35,9 +35,12 @@ test('selected mode completes the payment flow and the timer can be stopped', as
   await vi.waitFor(() => {
     expect(document.body.textContent).toContain('Enter amount')
   })
-  expect(terminal.initializeTerminal).toHaveBeenCalledWith({
-    mode: 'app-on-devices',
-  })
+  expect(terminal.initializeTerminal).toHaveBeenCalledWith(
+    expect.objectContaining({
+      mode: 'app-on-devices',
+      report: expect.any(Function),
+    }),
+  )
 
   click('[data-action="digit"][data-value="1"]')
   expect(document.body.textContent).toContain('$0.01')
@@ -60,11 +63,14 @@ test('selected mode completes the payment flow and the timer can be stopped', as
       'How would you like to receive a receipt?',
     )
   })
-  expect(terminal.requestPayment).toHaveBeenCalledWith({
-    amount: 1,
-    currency: 'USD',
-    mode: 'app-on-devices',
-  })
+  expect(terminal.requestPayment).toHaveBeenCalledWith(
+    expect.objectContaining({
+      amount: 1,
+      currency: 'USD',
+      mode: 'app-on-devices',
+      report: expect.any(Function),
+    }),
+  )
 
   click('[data-action="finish-payment"]')
   expect(document.body.textContent).toContain('Terminal sample app')

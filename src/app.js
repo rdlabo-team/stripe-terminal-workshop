@@ -11,6 +11,7 @@ const state = {
   terminalMode: 'tap-to-pay-simulated',
   paymentPending: false,
   error: '',
+  activities: [],
 }
 
 let root
@@ -58,8 +59,13 @@ async function onClick(event) {
   const { action, value } = target.dataset
 
   if (action === 'new-payment') {
+    state.activities = []
+    reportActivity(`Mode: ${terminalModeLabel(state.terminalMode)}`, 'complete')
     try {
-      await initializeTerminal({ mode: state.terminalMode })
+      await initializeTerminal({
+        mode: state.terminalMode,
+        report: reportActivity,
+      })
       navigate('amount')
     } catch (error) {
       showTerminalError(error)
@@ -215,6 +221,7 @@ async function completePayment() {
       amount: amountInCents(),
       currency: 'USD',
       mode: state.terminalMode,
+      report: reportActivity,
     })
     state.paymentPending = false
     navigate('receipt', { replace: true })
@@ -225,6 +232,7 @@ async function completePayment() {
 }
 
 function showTerminalError(error) {
+  reportActivity('Terminal error', 'error')
   state.error =
     error instanceof Error ? error.message : 'Stripe Terminalでエラーが発生しました。'
   render()
@@ -233,8 +241,11 @@ function showTerminalError(error) {
 function render() {
   clearChallengeTimer()
   root.innerHTML = `
-    <div class="app-shell">
-      ${pageMarkup()}
+    <div class="desktop-layout">
+      <div class="app-shell">
+        ${pageMarkup()}
+      </div>
+      ${activityPanelMarkup()}
     </div>
     ${challengePromptMarkup()}
     ${challengeDialogMarkup()}
@@ -244,6 +255,84 @@ function render() {
 
   const errorDialog = root.querySelector('#error-dialog')
   if (errorDialog) errorDialog.showModal()
+}
+
+function reportActivity(label, status = 'complete') {
+  const pending = [...state.activities]
+    .reverse()
+    .find((activity) => activity.label === label && activity.status === 'pending')
+
+  if (pending && status !== 'pending') {
+    pending.status = status
+  } else {
+    state.activities.push({
+      label,
+      status,
+      time: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }),
+    })
+  }
+
+  const panel = root?.querySelector('.activity-panel')
+  if (panel) panel.outerHTML = activityPanelMarkup()
+}
+
+function activityPanelMarkup() {
+  return `
+    <aside class="activity-panel" aria-label="Terminal activity">
+      <div class="activity-header">
+        <div>
+          <span class="activity-eyebrow">WORKSHOP CONSOLE</span>
+          <h2>Terminal Activity</h2>
+        </div>
+        <span class="activity-live"><i></i> LIVE</span>
+      </div>
+      <div class="activity-mode">${terminalModeLabel(state.terminalMode)}</div>
+      ${
+        state.activities.length
+          ? `<ol class="activity-list">
+              ${state.activities.map(activityItemMarkup).join('')}
+            </ol>`
+          : `<div class="activity-empty">
+              <span>◎</span>
+              <p>Choose a reader and start a payment to inspect the Terminal flow.</p>
+            </div>`
+      }
+    </aside>
+  `
+}
+
+function activityItemMarkup(activity) {
+  const icon =
+    activity.status === 'pending'
+      ? '<span class="activity-spinner"></span>'
+      : activity.status === 'error'
+        ? '!'
+        : '✓'
+
+  return `
+    <li class="activity-item activity-item--${activity.status}">
+      <span class="activity-icon">${icon}</span>
+      <div>
+        <strong>${escapeHtml(activity.label)}</strong>
+        <time>${activity.time}</time>
+      </div>
+    </li>
+  `
+}
+
+function terminalModeLabel(mode) {
+  return (
+    {
+      'tap-to-pay-simulated': 'Tap to Pay · Simulated',
+      'internet-simulated': 'Internet · Simulated',
+      'internet-development': 'Internet · Development',
+      'app-on-devices': 'App on Devices',
+    }[mode] || mode
+  )
 }
 
 function pageMarkup() {
