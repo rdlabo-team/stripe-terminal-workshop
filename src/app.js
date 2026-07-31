@@ -2,6 +2,7 @@ import {
   initializeTerminal,
   requestPayment,
 } from './terminal-handlers.js'
+import stripeLogo from './assets/stripe_logo.svg'
 
 const routes = new Set(['home', 'amount', 'receipt', 'email'])
 
@@ -380,7 +381,9 @@ function homePage() {
     ${headerMarkup({ settings: true })}
     <main class="page home-page">
       <div class="home-heading">
-        <h1 class="stripe-wordmark">stripe</h1>
+        <h1 class="stripe-wordmark">
+          <img src="${stripeLogo}" alt="Stripe">
+        </h1>
         <p class="muted">Terminal sample app</p>
       </div>
       <fieldset class="terminal-mode-picker">

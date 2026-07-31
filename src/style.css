@@ -123,10 +123,14 @@ h2 {
 
 .stripe-wordmark {
   margin-bottom: 8px;
-  color: #635bff;
-  font-size: clamp(3.2rem, 16vw, 5.5rem);
-  font-weight: 800;
-  letter-spacing: -0.08em;
+  display: flex;
+  justify-content: center;
+}
+
+.stripe-wordmark img {
+  width: clamp(180px, 52vw, 260px);
+  height: auto;
+  display: block;
 }
 
 .muted {
