@@ -1,0 +1,507 @@
+:root {
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  color: #1d1b20;
+  background: #f7f2fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --primary: #6750a4;
+  --primary-hover: #58428f;
+  --on-primary: #fff;
+  --surface: #fffbfe;
+  --surface-variant: #e7e0ec;
+  --outline: #79747e;
+  --muted: #79747e;
+  --danger: #ba1a1a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100dvh;
+  background: #ddd7e2;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.app-shell {
+  width: min(100%, 520px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr) auto;
+  background: var(--surface);
+  box-shadow: 0 0 28px rgb(0 0 0 / 12%);
+}
+
+.toolbar {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  background: var(--surface);
+}
+
+.icon-button {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--primary);
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 38px;
+  line-height: 1;
+}
+
+.icon-button:hover {
+  background: rgb(103 80 164 / 8%);
+}
+
+.icon-button.settings {
+  font-size: 23px;
+}
+
+.page {
+  min-height: 0;
+  padding: 24px;
+}
+
+.centered {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h2 {
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.stripe-wordmark {
+  margin-bottom: 8px;
+  color: #635bff;
+  font-size: clamp(3.2rem, 16vw, 5.5rem);
+  font-weight: 800;
+  letter-spacing: -0.08em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.home-page {
+  display: grid;
+  align-content: center;
+  gap: 36px;
+}
+
+.home-heading {
+  text-align: center;
+}
+
+.terminal-mode-picker {
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  border: 0;
+}
+
+.terminal-mode-picker legend {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.radio-option {
+  min-height: 54px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--surface-variant);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.radio-option:hover {
+  background: rgb(103 80 164 / 6%);
+}
+
+.radio-option:has(input:checked) {
+  border-color: var(--primary);
+  background: rgb(103 80 164 / 10%);
+}
+
+.radio-option input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.footer {
+  display: grid;
+  gap: 12px;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.primary-button,
+.secondary-button,
+.danger-button {
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    transform 120ms ease;
+}
+
+.primary-button {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.primary-button:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.danger-button:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.primary-button:disabled {
+  color: rgb(29 27 32 / 38%);
+  background: rgb(29 27 32 / 12%);
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  color: #49454f;
+  background: var(--surface-variant);
+}
+
+.danger-button {
+  color: #fff;
+  background: var(--danger);
+}
+
+.primary-button.compact,
+.danger-button {
+  min-width: 132px;
+  width: auto;
+}
+
+.amount-panel {
+  width: 100%;
+}
+
+.amount-display {
+  margin: 8px 0 24px;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.keypad {
+  width: min(100%, 360px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.keypad button {
+  min-height: 64px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--primary);
+  background: transparent;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.keypad button:hover {
+  background: rgb(103 80 164 / 8%);
+}
+
+.receipt-amount {
+  margin-bottom: 14px;
+  font-size: 2rem;
+}
+
+.receipt-actions {
+  grid-template-columns: 1fr;
+}
+
+.email-form {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+
+.email-form label {
+  margin-left: 14px;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.email-form input {
+  min-height: 58px;
+  margin-top: -22px;
+  padding: 20px 14px 8px;
+  border: 1px solid var(--outline);
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+}
+
+.email-form input:focus {
+  border: 2px solid var(--primary);
+}
+
+.email-form .primary-button {
+  margin-top: 14px;
+}
+
+.dialog {
+  width: min(calc(100% - 40px), 420px);
+  padding: 24px;
+  border: 0;
+  border-radius: 28px;
+  color: inherit;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 28%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 44%);
+}
+
+.dialog h2 {
+  margin-bottom: 12px;
+}
+
+.dialog-subtitle {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.dialog-actions {
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dialog-actions button,
+.modal-footer > button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 22px;
+  color: var(--primary);
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.challenge-dialog {
+  width: min(100%, 520px);
+  height: min(100%, 820px);
+  max-height: 100dvh;
+  padding: 0;
+  border-radius: 18px;
+}
+
+.modal-shell,
+#challenge-content {
+  height: 100%;
+}
+
+.modal-shell,
+#challenge-content {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+#challenge-content {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.modal-title {
+  padding-inline: 20px;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.challenge-main {
+  min-height: 0;
+}
+
+.timer {
+  margin: 28px 0 32px;
+  color: #1d1b20;
+  font-size: clamp(3rem, 15vw, 4rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-hidden {
+  color: #aaa4ad;
+  letter-spacing: 0.08em;
+}
+
+.modal-footer {
+  min-height: 72px;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.challenge-result {
+  margin-right: auto;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.challenge-result span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: 14px;
+  color: #fff;
+  background: rgb(0 0 0 / 52%);
+  font-weight: 600;
+}
+
+.spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid rgb(255 255 255 / 35%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-height: 650px) {
+  .page {
+    padding-block: 12px;
+  }
+
+  .keypad button {
+    min-height: 48px;
+  }
+
+  .amount-display {
+    margin-bottom: 8px;
+  }
+
+  .home-page {
+    gap: 16px;
+  }
+
+  .radio-option {
+    min-height: 44px;
+    padding-block: 6px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #e6e1e5;
+    background: #1c1b1f;
+    --surface: #1c1b1f;
+    --surface-variant: #49454f;
+    --outline: #938f99;
+    --muted: #cac4d0;
+  }
+
+  body {
+    background: #111;
+  }
+
+  .timer {
+    color: #e6e1e5;
+  }
+
+  .timer-hidden {
+    color: #77717b;
+  }
+}
+
+@media (min-width: 600px) {
+  body {
+    padding: 24px;
+  }
+
+  .app-shell {
+    min-height: calc(100dvh - 48px);
+    border-radius: 24px;
+    overflow: hidden;
+  }
+}
