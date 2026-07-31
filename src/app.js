@@ -19,7 +19,7 @@ const terminalModes = [
 const state = {
   route: routeFromHash(),
   amountInput: '0',
-  terminalMode: 'tap-to-pay-simulated',
+  terminalMode: 'internet-simulated',
   initializationPending: false,
   paymentPending: false,
   error: '',

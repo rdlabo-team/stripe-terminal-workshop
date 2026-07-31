@@ -32,6 +32,8 @@ test('selected mode completes the payment flow and the timer can be stopped', as
   const { startApp } = await import('./app.js');
   startApp(document.querySelector('#app'));
 
+  expect(document.querySelector('input[value="internet-simulated"]').checked).toBe(true);
+
   const mode = document.querySelector('input[value="app-on-devices"]');
   mode.checked = true;
   mode.dispatchEvent(new Event('input', { bubbles: true }));
