@@ -282,7 +282,11 @@ function reportActivity(label, status = 'complete', type = 'system') {
   }
 
   const panel = root?.querySelector('.activity-panel')
-  if (panel) panel.outerHTML = activityPanelMarkup()
+  if (panel) {
+    panel.outerHTML = activityPanelMarkup()
+    const list = root.querySelector('.activity-list')
+    if (list) list.scrollTop = list.scrollHeight
+  }
 }
 
 function activityPanelMarkup() {
