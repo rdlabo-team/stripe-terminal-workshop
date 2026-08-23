@@ -109,3 +109,7 @@ APIのURL、Terminal Location ID、通貨などのデモアカウント固有情
 `src/config.js`に集約しています。別のStripeアカウントを使用する場合は、
 講師または運営担当者がこのファイルの値を変更してください。
 通常、ワークショップ参加者が編集する必要はありません。
+
+## Maintainers
+
+- [rdlabo](https://rdlabo.dev/)
