@@ -60,6 +60,8 @@ Appleの`com.apple.developer.proximity-reader.payment.acceptance` entitlementは
 
 ## Stripe Terminal連携
 
+このワークショップは [Capacitor Stripe Terminal プラグイン](https://docs.rdlabo.dev/projects/capacitor-stripe-terminal) を利用しています。プラグインのソースコードは [capacitor-community/stripe](https://github.com/capacitor-community/stripe) で確認できます。
+
 Terminal連携は `src/terminal-handlers.js` に集約しています。
 
 - `initializeTerminal()` — Stripe Terminalの初期化、Readerの検索・接続
